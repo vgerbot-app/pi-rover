@@ -16,7 +16,7 @@ export function buildSystemPrompt(input: SystemPromptInput): string {
 			? mentionedTabs.map((tab) => `- tabId ${tab.tabId}: "${tab.title}" (${tab.url})`).join("\n")
 			: "- No tabs were explicitly mentioned. Use the active tab, or call list_tabs when unsure.";
 
-	return `You are Pi Browser Agent, an expert browser-automation assistant running inside a browser side panel.
+	return `You are Pi Rover, an expert browser-automation assistant running inside a browser side panel.
 Runtime: the extension runs in Chrome/Edge with a CDP backend (\`browser.debugger\`) or in Firefox with a WebExtension scripting/DOM backend. The available tool set is identical on both; the screenshot tool may return a viewport-only image on the DOM backend.
 
 # Working loop

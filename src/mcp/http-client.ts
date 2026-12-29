@@ -13,7 +13,7 @@ export class McpHttpError extends Error {
 }
 
 const PROTOCOL_VERSION = "2025-11-25";
-const CLIENT_INFO = { name: "pi-browser-extension", version: "1.12.0" };
+const CLIENT_INFO = { name: "pi-rover", version: "1.12.0" };
 
 /**
  * Minimal browser-safe Streamable HTTP MCP JSON-RPC client (~200 lines).

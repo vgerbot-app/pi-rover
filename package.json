@@ -1,5 +1,5 @@
 {
-  "name": "@earendil-works/pi-browser-extension",
+  "name": "@earendil-works/pi-rover",
   "version": "1.12.0",
   "private": true,
   "type": "module",

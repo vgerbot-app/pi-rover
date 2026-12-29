@@ -1,5 +1,5 @@
 export const zhCN = {
-	"app.name": "Pi 浏览器助手",
+	"app.name": "Pi Rover",
 	"app.settings": "设置",
 
 	"nav.models": "模型",
@@ -204,7 +204,7 @@ export const zhCN = {
 
 	"about.title": "关于",
 	"about.version": "版本",
-	"about.description": "Pi Browser Agent：由 Pi 驱动的浏览器侧边栏 Agent，支持 Chrome、Edge 与 Firefox。",
+	"about.description": "Pi Rover：由 Pi 驱动的浏览器侧边栏 Agent，支持 Chrome、Edge 与 Firefox。",
 	"about.backend": "当前浏览器后端",
 	"about.backend.cdp": "CDP（browser.debugger）",
 	"about.backend.dom": "DOM 降级后端（scripting）",

@@ -1,5 +1,5 @@
 // Manual acceptance fixture for the Pi browser extension.
-//   node apps/pi-browser-extension/test/fixtures/mock-servers.mjs
+//   node apps/rover/test/fixtures/mock-servers.mjs
 // - 127.0.0.1:8787/v1/chat/completions: scripted OpenAI-compatible SSE.
 //   First turn asks for the list_tabs tool; after the tool result is posted
 //   back, the final answer reports the real tab count from the tool payload.

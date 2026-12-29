@@ -1,7 +1,7 @@
 import type { ZhKey } from "@/i18n/zh-CN";
 
 export const enUS: Record<ZhKey, string> = {
-	"app.name": "Pi Browser Agent",
+	"app.name": "Pi Rover",
 	"app.settings": "Settings",
 
 	"nav.models": "Models",
@@ -207,7 +207,7 @@ export const enUS: Record<ZhKey, string> = {
 
 	"about.title": "About",
 	"about.version": "Version",
-	"about.description": "Pi Browser Agent: a Pi-powered browser side panel agent for Chrome, Edge and Firefox.",
+	"about.description": "Pi Rover: a Pi-powered browser side panel agent for Chrome, Edge and Firefox.",
 	"about.backend": "Active browser backend",
 	"about.backend.cdp": "CDP (browser.debugger)",
 	"about.backend.dom": "DOM fallback (scripting)",
