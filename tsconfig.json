@@ -1,0 +1,23 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"jsx": "react-jsx",
+		"noEmit": true,
+		"types": ["webextension-polyfill", "node", "chrome"],
+		"customConditions": ["source"],
+		"paths": {
+			"@/*": ["./src/*"],
+			"@earendil-works/pi-telemetry": ["../../packages/telemetry/src/index.ts"],
+			"@earendil-works/pi-schema": ["../../packages/schema/src/index.ts"],
+			"@earendil-works/pi-schema/formats": ["../../packages/schema/src/formats/index.ts"],
+			"@earendil-works/pi-ai": ["../../packages/ai/src/index.ts"],
+			"@earendil-works/pi-ai/oauth": ["../../packages/ai/src/oauth.ts"],
+			"@earendil-works/pi-ai/*": ["../../packages/ai/src/*.ts", "../../packages/ai/src/providers/*.ts"],
+			"@earendil-works/pi-agent-core": ["../../packages/agent/src/index.ts"]
+		}
+	},
+	"include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "vite.config.ts", "vitest.config.ts"]
+}

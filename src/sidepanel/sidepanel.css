@@ -1,0 +1,84 @@
+/* Side-panel-only layout helpers. Tailwind v4 + theme variables come from
+   @/main-shared/styles.css, imported before this file in main.tsx. */
+
+html,
+body,
+#root {
+	height: 100%;
+	min-width: 280px;
+}
+
+body {
+	overflow: hidden;
+}
+
+#root {
+	display: flex;
+	flex-direction: column;
+}
+
+.pi-sp-scroll {
+	scrollbar-gutter: stable;
+	overflow-anchor: auto;
+}
+
+.pi-sp-message-text {
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+.pi-sp-message-text a {
+	color: var(--primary);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.pi-sp-message-text pre {
+	margin: 0.5rem 0;
+	padding: 0.625rem 0.75rem;
+	border-radius: var(--radius-md, 0.375rem);
+	background: var(--muted);
+	border: 1px solid var(--border);
+	overflow-x: auto;
+	font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	white-space: pre;
+}
+
+.pi-sp-message-text :not(pre) > code {
+	padding: 0.1rem 0.3rem;
+	border-radius: 0.25rem;
+	background: var(--muted);
+	font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+	font-size: 0.78em;
+}
+
+.pi-sp-menu-enter {
+	animation: pi-sp-menu-in 90ms ease-out;
+}
+
+@keyframes pi-sp-menu-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.pi-sp-dot-pulse {
+	animation: pi-sp-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pi-sp-pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.35;
+	}
+}

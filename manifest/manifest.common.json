@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Pi Browser Agent",
+  "version": "1.12.0",
+  "description": "Browser automation side panel powered by Pi.",
+  "icons": {
+    "192": "icons/icon-192.png",
+    "512": "icons/icon-512.png"
+  },
+  "action": {
+    "default_title": "Pi Browser",
+    "default_icon": {
+      "192": "icons/icon-192.png",
+      "512": "icons/icon-512.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": ["storage", "tabs", "activeTab", "windows", "scripting", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' http://*:* https://*:*"
+  }
+}
