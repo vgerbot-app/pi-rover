@@ -4,7 +4,9 @@ import { buildModelRuntime } from "@/background/model-runtime";
 import { createPermissionBeforeToolCall } from "@/background/permission-broker";
 import { buildSystemPrompt } from "@/background/system-prompt";
 import { createBrowserTools } from "@/background/tools/browser-tools";
+import { createRoutineTools, type RoutineToolDeps } from "@/background/tools/routine-tools";
 import { mcpManager } from "@/mcp/manager";
+import type { SwToUiMessage } from "@/shared/protocol";
 import type { LocaleCode, MentionedTab, ModelProfile } from "@/shared/types";
 
 export interface RunAgentInput {
@@ -13,6 +15,9 @@ export interface RunAgentInput {
 	history: unknown[];
 	mentionedTabs: MentionedTab[];
 	locale: LocaleCode;
+	broadcast: (message: SwToUiMessage) => void;
+	routineStore: RoutineToolDeps["store"];
+	routineHooks: Pick<RoutineToolDeps, "onRoutinesChanged" | "runRoutineNow">;
 	onWaitingChange?: (waiting: boolean) => void;
 }
 
@@ -35,8 +40,15 @@ export async function createRunAgent(input: RunAgentInput): Promise<RunAgentBund
 		mentionedTabs: input.mentionedTabs,
 		backend,
 	});
+	const routineTools = createRoutineTools({
+		conversationId: input.conversationId,
+		broadcast: input.broadcast,
+		store: input.routineStore,
+		onRoutinesChanged: input.routineHooks.onRoutinesChanged,
+		runRoutineNow: input.routineHooks.runRoutineNow,
+	});
 	const mcpTools = await mcpManager.getTools();
-	const tools = [...browserTools, ...mcpTools];
+	const tools = [...browserTools, ...routineTools, ...mcpTools];
 
 	const systemPrompt = buildSystemPrompt({ mentionedTabs: input.mentionedTabs, locale: input.locale });
 	const permissionHook = createPermissionBeforeToolCall({

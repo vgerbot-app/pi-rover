@@ -4,6 +4,7 @@ import type {
 	PermissionRequestMessage,
 	PermissionRespondParams,
 	ResponseEnvelope,
+	RoutineSaveRequestMessage,
 	RunStatusValue,
 	SendResult,
 } from "@/shared/protocol";
@@ -14,6 +15,7 @@ import { ChatHeader } from "@/sidepanel/components/chat-header";
 import { Composer, type ComposerSendDraft, type ComposerSendResult } from "@/sidepanel/components/composer";
 import { getContextUsage } from "@/sidepanel/components/context-usage-ring";
 import { MessageList } from "@/sidepanel/components/message-list";
+import { RoutineSaveCard } from "@/sidepanel/components/routine-save-card";
 import { useConversations } from "@/sidepanel/hooks/use-conversations";
 import { usePort } from "@/sidepanel/hooks/use-port";
 
@@ -51,6 +53,7 @@ export function App() {
 	} = useConversations(port);
 
 	const [permissionQueue, setPermissionQueue] = useState<PermissionRequestMessage[]>([]);
+	const [saveQueue, setSaveQueue] = useState<RoutineSaveRequestMessage[]>([]);
 	const [runStatus, setRunStatus] = useState<Record<string, RunStatusValue>>({});
 
 	// Track immediate run status for the Stop/Send toggle.
@@ -64,6 +67,10 @@ export function App() {
 					}));
 				} else if (message.type === "permission.request") {
 					setPermissionQueue((previous) =>
+						previous.some((item) => item.requestId === message.requestId) ? previous : [...previous, message],
+					);
+				} else if (message.type === "routine.save-request") {
+					setSaveQueue((previous) =>
 						previous.some((item) => item.requestId === message.requestId) ? previous : [...previous, message],
 					);
 				}
@@ -196,7 +203,21 @@ export function App() {
 		setPermissionQueue((previous) => previous.filter((item) => item.requestId !== requestId));
 	}, []);
 
+	const handleSaveRespond = useCallback(
+		(requestId: string, decision: "save" | "cancel") => {
+			void sendRequest({ type: "routine.save-respond", requestId, decision }).catch((error) => {
+				console.error("[pi-sidepanel] routine save response failed", error);
+			});
+		},
+		[sendRequest],
+	);
+
+	const handleSaveDismiss = useCallback((requestId: string) => {
+		setSaveQueue((previous) => previous.filter((item) => item.requestId !== requestId));
+	}, []);
+
 	const pendingPermission = permissionQueue[0] ?? null;
+	const pendingSave = saveQueue[0] ?? null;
 
 	return (
 		<div className="flex h-screen flex-col overflow-hidden bg-background text-foreground">
@@ -217,6 +238,17 @@ export function App() {
 						request={pendingPermission}
 						onRespond={handlePermissionRespond}
 						onDismiss={handlePermissionDismiss}
+					/>
+				</div>
+			) : null}
+
+			{pendingSave ? (
+				<div className="shrink-0 border-t bg-background px-2 py-2">
+					<RoutineSaveCard
+						key={pendingSave.requestId}
+						request={pendingSave}
+						onRespond={handleSaveRespond}
+						onDismiss={handleSaveDismiss}
 					/>
 				</div>
 			) : null}

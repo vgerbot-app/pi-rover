@@ -2,6 +2,7 @@ import type { Agent } from "@earendil-works/pi-agent-core";
 import type { ImageContent } from "@earendil-works/pi-ai";
 import { createRunAgent } from "@/background/agent-factory";
 import { getConversation, saveConversation } from "@/background/conversation-store";
+import type { RoutineStorePort } from "@/background/routines/engine";
 import { renderUserMessage } from "@/shared/mention";
 import type { RunStatusValue, SendResult, SwToUiMessage } from "@/shared/protocol";
 import { getModelProfiles, getSelectedModelId, getSettings } from "@/shared/storage";
@@ -21,8 +22,15 @@ interface ActiveRun {
 	saveTimer?: NodeJS.Timeout;
 }
 
+export interface RoutineAgentHooks {
+	onRoutinesChanged(): Promise<void>;
+	runRoutineNow(routineId: string): Promise<{ runId: string }>;
+}
+
 export interface SessionManagerDeps {
 	broadcast: (message: SwToUiMessage) => void;
+	routineStore: RoutineStorePort;
+	routineHooks: RoutineAgentHooks;
 }
 
 const SAVE_DEBOUNCE_MS = 250;
@@ -114,6 +122,9 @@ export class SessionManager {
 				history: record.messages,
 				mentionedTabs: params.mentionedTabs,
 				locale: settings.locale,
+				broadcast: this.deps.broadcast,
+				routineStore: this.deps.routineStore,
+				routineHooks: this.deps.routineHooks,
 				onWaitingChange: (waiting) => {
 					if (!this.runs.has(record.id)) return;
 					run.status = waiting ? "waiting_approval" : "running";

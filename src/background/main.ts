@@ -2,6 +2,8 @@ import "@/platform/extension-api";
 import { markInterruptedOnStartup } from "@/background/conversation-store";
 import { setPermissionTransport } from "@/background/permission-broker";
 import { PortHub } from "@/background/port-hub";
+import * as routineStore from "@/background/routine-store";
+import { RoutineRuntime } from "@/background/routines/runtime";
 import { SessionManager } from "@/background/session-manager";
 import { mcpManager } from "@/mcp/manager";
 import { browserFamily, supportsCdp } from "@/platform/capabilities";
@@ -15,8 +17,24 @@ async function bootstrap(): Promise<void> {
 	await markInterruptedOnStartup().catch((error) => console.warn("[pi-browser] startup recovery failed", error));
 
 	const hub = new PortHub();
-	const sessions = new SessionManager({ broadcast: (message) => hub.broadcast(message) });
+	const routineRuntime = new RoutineRuntime({
+		broadcast: (message) => hub.broadcast(message),
+		connectionCount: () => hub.connectionCount(),
+		store: routineStore,
+	});
+	await routineRuntime.init();
+
+	const sessions = new SessionManager({
+		broadcast: (message) => hub.broadcast(message),
+		routineStore,
+		routineHooks: {
+			onRoutinesChanged: () => routineRuntime.syncFromStore(),
+			runRoutineNow: (id) => routineRuntime.engine.runNow(id),
+		},
+	});
 	hub.sessions = sessions;
+	hub.routineSync = () => routineRuntime.syncFromStore();
+	hub.routineRunNow = (id) => routineRuntime.engine.runNow(id);
 	setPermissionTransport({
 		broadcast: (message) => hub.broadcast(message),
 		connectionCount: () => hub.connectionCount(),

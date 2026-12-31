@@ -1,4 +1,4 @@
-import { CheckCircle2, ShieldQuestion } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ShieldQuestion } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
@@ -41,6 +41,9 @@ export function ApprovalCard({ request, onRespond, onDismiss }: ApprovalCardProp
 		onRespond(request.requestId, next);
 	};
 
+	const isRoutine = preview.source === "routine";
+	const routineTitle = preview.routineName ?? preview.toolName;
+
 	const decidedLabel =
 		decision === "allow_once"
 			? t("approval.allowedOnce")
@@ -57,8 +60,8 @@ export function ApprovalCard({ request, onRespond, onDismiss }: ApprovalCardProp
 			className="rounded-lg border border-amber-500/40 bg-amber-50 p-2.5 text-sm dark:bg-amber-950/30"
 		>
 			<div className="flex items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
-				<ShieldQuestion className="size-4 shrink-0" />
-				<span className="flex-1">{t("approval.title")}</span>
+				{isRoutine ? <AlertTriangle className="size-4 shrink-0" /> : <ShieldQuestion className="size-4 shrink-0" />}
+				<span className="flex-1">{isRoutine ? routineTitle : t("approval.title")}</span>
 				{decision ? (
 					<span className="flex items-center gap-1 text-xs font-normal text-amber-700 dark:text-amber-300">
 						<CheckCircle2 className="size-3.5" />
@@ -67,11 +70,20 @@ export function ApprovalCard({ request, onRespond, onDismiss }: ApprovalCardProp
 				) : null}
 			</div>
 
+			{isRoutine && preview.routineRisk === "irreversible" ? (
+				<p className="mt-1.5 flex items-center gap-1 rounded-md bg-red-500/15 p-1.5 text-xs font-medium text-red-700 dark:text-red-300">
+					<AlertTriangle className="size-3.5 shrink-0" />
+					{t("routineApproval.irreversibleWarning")}
+				</p>
+			) : null}
+
 			<dl className="mt-1.5 space-y-1 text-xs">
-				<div className="flex gap-1.5">
-					<dt className="shrink-0 text-muted-foreground">{t("approval.tool")}:</dt>
-					<dd className="min-w-0 break-words font-mono">{displayName}</dd>
-				</div>
+				{!isRoutine ? (
+					<div className="flex gap-1.5">
+						<dt className="shrink-0 text-muted-foreground">{t("approval.tool")}:</dt>
+						<dd className="min-w-0 break-words font-mono">{displayName}</dd>
+					</div>
+				) : null}
 				<div className="flex gap-1.5">
 					<dt className="shrink-0 text-muted-foreground">{t("approval.target")}:</dt>
 					<dd className="min-w-0 break-all">{preview.target}</dd>
@@ -90,8 +102,10 @@ export function ApprovalCard({ request, onRespond, onDismiss }: ApprovalCardProp
 				) : null}
 				{preview.preview ? (
 					<div className="pt-0.5">
-						<dt className="text-muted-foreground">{t("approval.preview")}:</dt>
-						<dd className="mt-0.5 max-h-24 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background/70 p-1.5 font-mono text-[11px]">
+						<dt className="text-muted-foreground">
+							{isRoutine ? t("routineApproval.summary") : t("approval.preview")}:
+						</dt>
+						<dd className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background/70 p-1.5 font-mono text-[11px]">
 							{truncatePreview(preview.preview)}
 						</dd>
 					</div>
@@ -102,14 +116,16 @@ export function ApprovalCard({ request, onRespond, onDismiss }: ApprovalCardProp
 				<Button size="sm" onClick={() => handleClick("allow_once")} disabled={decision !== null}>
 					{t("approval.allowOnce")}
 				</Button>
-				<Button
-					size="sm"
-					variant="secondary"
-					onClick={() => handleClick("allow_domain")}
-					disabled={decision !== null}
-				>
-					{t("approval.allowDomain")}
-				</Button>
+				{!isRoutine ? (
+					<Button
+						size="sm"
+						variant="secondary"
+						onClick={() => handleClick("allow_domain")}
+						disabled={decision !== null}
+					>
+						{t("approval.allowDomain")}
+					</Button>
+				) : null}
 				<Button size="sm" variant="destructive" onClick={() => handleClick("deny")} disabled={decision !== null}>
 					{t("approval.deny")}
 				</Button>

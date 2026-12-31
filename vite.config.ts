@@ -65,10 +65,14 @@ export default defineConfig(({ mode: rawMode }) => {
 					sidepanel: resolve(appRoot, "sidepanel.html"),
 					options: resolve(appRoot, "options.html"),
 					sw: resolve(appRoot, "src/background/main.ts"),
+					content: resolve(appRoot, "src/content/routine-monitor.ts"),
 				},
 				output: {
-					entryFileNames: (chunkInfo) =>
-						chunkInfo.name === "sw" ? "service-worker.js" : "assets/[name]-[hash].js",
+					entryFileNames: (chunkInfo) => {
+						if (chunkInfo.name === "sw") return "service-worker.js";
+						if (chunkInfo.name === "content") return "content/routine-monitor.js";
+						return "assets/[name]-[hash].js";
+					},
 					chunkFileNames: "assets/[name]-[hash].js",
 					assetFileNames: "assets/[name]-[hash].[ext]",
 				},

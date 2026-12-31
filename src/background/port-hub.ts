@@ -8,6 +8,9 @@ import {
 } from "@/background/conversation-store";
 import { testModelProfile } from "@/background/model-runtime";
 import { respondToPermission } from "@/background/permission-broker";
+import { deleteRoutine, getRoutine, listRoutines, listRuns, putRoutine } from "@/background/routine-store";
+import { buildRoutineFromInput } from "@/background/routines/normalize";
+import { respondToRoutineSave } from "@/background/routines/save-confirmation";
 import { mcpManager, testMcpServer } from "@/mcp/manager";
 import { browser } from "@/platform/extension-api";
 import { PI_PORT, type ResponseEnvelope, type Snapshot, type UiToSwMessage } from "@/shared/protocol";
@@ -33,6 +36,8 @@ const SNAPSHOT_KEYS = new Set<string>(Object.values(STORAGE_KEYS));
 export class PortHub {
 	private readonly ports = new Set<Runtime.Port>();
 	sessions: SessionManager | null = null;
+	routineSync?: () => Promise<void>;
+	routineRunNow?: (routineId: string) => Promise<{ runId: string }>;
 
 	init(): void {
 		browser.runtime.onConnect.addListener((port) => {
@@ -203,6 +208,63 @@ export class PortHub {
 				case "mcp.test": {
 					const result = await testMcpServer(message.config as McpServerConfig);
 					this.reply(port, requestId, { ok: result.ok, data: result, error: result.error });
+					return;
+				}
+				case "routine.list":
+					this.reply(port, requestId, { ok: true, data: await listRoutines() });
+					return;
+				case "routine.runs": {
+					const limit = Math.min(Math.max(message.limit ?? 100, 1), 200);
+					this.reply(port, requestId, {
+						ok: true,
+						data: await listRuns(message.routineId, limit),
+					});
+					return;
+				}
+				case "routine.save": {
+					const existing = message.input.id ? await getRoutine(message.input.id) : undefined;
+					const built = buildRoutineFromInput(message.input, { existing });
+					if (!built.ok) {
+						this.reply(port, requestId, { ok: false, error: built.error });
+						return;
+					}
+					await putRoutine(built.routine);
+					this.broadcast({ type: "routine.changed", routine: built.routine });
+					await this.routineSync?.();
+					this.reply(port, requestId, { ok: true, data: built.routine });
+					return;
+				}
+				case "routine.delete":
+					await deleteRoutine(message.routineId);
+					this.broadcast({ type: "routine.deleted", routineId: message.routineId });
+					await this.routineSync?.();
+					this.reply(port, requestId, { ok: true });
+					return;
+				case "routine.set-enabled": {
+					const routine = await getRoutine(message.routineId);
+					if (!routine) {
+						this.reply(port, requestId, { ok: false, error: "Routine not found" });
+						return;
+					}
+					const updated = { ...routine, enabled: message.enabled, updatedAt: Date.now() };
+					await putRoutine(updated);
+					this.broadcast({ type: "routine.changed", routine: updated });
+					await this.routineSync?.();
+					this.reply(port, requestId, { ok: true, data: { ok: true } });
+					return;
+				}
+				case "routine.run-now": {
+					if (!this.routineRunNow) {
+						this.reply(port, requestId, { ok: false, error: "Routine runtime not ready" });
+						return;
+					}
+					const data = await this.routineRunNow(message.routineId);
+					this.reply(port, requestId, { ok: true, data });
+					return;
+				}
+				case "routine.save-respond": {
+					const handled = respondToRoutineSave(message.requestId, message.decision);
+					this.reply(port, requestId, handled ? { ok: true } : { ok: false, error: "Unknown or expired request" });
 					return;
 				}
 				default:

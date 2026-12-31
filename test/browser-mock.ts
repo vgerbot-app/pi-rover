@@ -21,6 +21,11 @@ export interface MockDebuggerApi {
 	onDetach: { addListener: ReturnType<typeof vi.fn>; removeListener: ReturnType<typeof vi.fn> };
 }
 
+export interface MockAlarm {
+	name: string;
+	periodInMinutes?: number;
+}
+
 export interface MockBrowser {
 	storage: {
 		local: {
@@ -39,7 +44,10 @@ export interface MockBrowser {
 		openOptionsPage: ReturnType<typeof vi.fn>;
 		getBrowserInfo?: ReturnType<typeof vi.fn>;
 	};
-	action: { onClicked: { addListener: ReturnType<typeof vi.fn> } };
+	action: {
+		onClicked: { addListener: ReturnType<typeof vi.fn> };
+		openPopup: ReturnType<typeof vi.fn>;
+	};
 	tabs: {
 		query: ReturnType<typeof vi.fn>;
 		get: ReturnType<typeof vi.fn>;
@@ -51,6 +59,16 @@ export interface MockBrowser {
 	};
 	windows: { update: ReturnType<typeof vi.fn> };
 	scripting: { executeScript: ReturnType<typeof vi.fn> };
+	alarms: {
+		create: ReturnType<typeof vi.fn>;
+		getAll: ReturnType<typeof vi.fn>;
+		clear: ReturnType<typeof vi.fn>;
+		onAlarm: { addListener: ReturnType<typeof vi.fn> };
+	};
+	notifications: {
+		create: ReturnType<typeof vi.fn>;
+		onClicked: { addListener: ReturnType<typeof vi.fn> };
+	};
 	debugger?: MockDebuggerApi;
 	sidePanel?: { setPanelBehavior: ReturnType<typeof vi.fn>; open: ReturnType<typeof vi.fn> };
 	sidebarAction?: { open: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> };
@@ -61,6 +79,7 @@ const globalKey = "__PI_BROWSER_EXTENSION_MOCK__";
 function createBrowserMock(): MockBrowser {
 	const storageData: Record<string, unknown> = {};
 	const storageListeners = new Set<(changes: Record<string, unknown>, area: string) => void>();
+	const alarmStore = new Map<string, MockAlarm>();
 
 	const mock: MockBrowser = {
 		storage: {
@@ -112,7 +131,7 @@ function createBrowserMock(): MockBrowser {
 			getURL: (path: string) => `chrome-extension://test/${path}`,
 			openOptionsPage: vi.fn(async () => {}),
 		},
-		action: { onClicked: { addListener: vi.fn() } },
+		action: { onClicked: { addListener: vi.fn() }, openPopup: vi.fn(async () => {}) },
 		tabs: {
 			query: vi.fn(async () => []),
 			get: vi.fn(async (tabId: number) => ({
@@ -141,6 +160,18 @@ function createBrowserMock(): MockBrowser {
 		},
 		windows: { update: vi.fn(async () => {}) },
 		scripting: { executeScript: vi.fn(async () => [{ result: undefined }]) },
+		alarms: {
+			create: vi.fn(async (name: string, info?: { periodInMinutes?: number }) => {
+				alarmStore.set(name, { name, periodInMinutes: info?.periodInMinutes });
+			}),
+			getAll: vi.fn(async () => Array.from(alarmStore.values())),
+			clear: vi.fn(async (name: string) => alarmStore.delete(name)),
+			onAlarm: { addListener: vi.fn() },
+		},
+		notifications: {
+			create: vi.fn(async () => {}),
+			onClicked: { addListener: vi.fn() },
+		},
 	};
 	return mock;
 }

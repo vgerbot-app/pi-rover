@@ -1,4 +1,5 @@
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
+import type { Routine, RoutineRisk, RoutineRun, RoutineSaveInput, RoutineTrigger } from "@/shared/routines";
 import type {
 	AttachmentPayload,
 	BrowserSettings,
@@ -86,6 +87,43 @@ export interface McpTestMessage {
 	config: unknown;
 }
 
+export interface RoutineListMessage {
+	type: "routine.list";
+}
+
+export interface RoutineRunsMessage {
+	type: "routine.runs";
+	routineId?: string;
+	limit?: number;
+}
+
+export interface RoutineSaveMessage {
+	type: "routine.save";
+	input: RoutineSaveInput;
+}
+
+export interface RoutineDeleteMessage {
+	type: "routine.delete";
+	routineId: string;
+}
+
+export interface RoutineSetEnabledMessage {
+	type: "routine.set-enabled";
+	routineId: string;
+	enabled: boolean;
+}
+
+export interface RoutineRunNowMessage {
+	type: "routine.run-now";
+	routineId: string;
+}
+
+export interface RoutineSaveRespondMessage {
+	type: "routine.save-respond";
+	requestId: string;
+	decision: "save" | "cancel";
+}
+
 export type UiToSwMessage =
 	| (HelloMessage & { requestId?: string })
 	| (ConversationListMessage & { requestId?: string })
@@ -97,7 +135,14 @@ export type UiToSwMessage =
 	| (RunStopMessage & { requestId?: string })
 	| (PermissionRespondMessage & { requestId?: string })
 	| (ModelTestMessage & { requestId?: string })
-	| (McpTestMessage & { requestId?: string });
+	| (McpTestMessage & { requestId?: string })
+	| (RoutineListMessage & { requestId?: string })
+	| (RoutineRunsMessage & { requestId?: string })
+	| (RoutineSaveMessage & { requestId?: string })
+	| (RoutineDeleteMessage & { requestId?: string })
+	| (RoutineSetEnabledMessage & { requestId?: string })
+	| (RoutineRunNowMessage & { requestId?: string })
+	| (RoutineSaveRespondMessage & { requestId?: string });
 
 // ---------------------------------------------------------------------------
 // Service Worker -> UI messages
@@ -147,6 +192,13 @@ export interface PermissionRequestPreview {
 	url?: string;
 	ref?: string;
 	preview?: string;
+	/** Routine approval cards reuse the permission request wire. */
+	source?: "agent" | "routine";
+	routineId?: string;
+	routineName?: string;
+	/** Action summary produced by summarizeRoutine. */
+	routineSummary?: string;
+	routineRisk?: RoutineRisk;
 }
 
 export interface PermissionRequestMessage {
@@ -165,6 +217,28 @@ export interface ResponseEnvelope<T = unknown> {
 	errorCode?: string;
 }
 
+export interface RoutineSaveRequestMessage {
+	type: "routine.save-request";
+	requestId: string;
+	routine: Routine;
+	summary: string;
+}
+
+export interface RoutineRunEvent {
+	type: "routine.run";
+	run: RoutineRun;
+}
+
+export interface RoutineChangedEvent {
+	type: "routine.changed";
+	routine: Routine;
+}
+
+export interface RoutineDeletedEvent {
+	type: "routine.deleted";
+	routineId: string;
+}
+
 export type SwToUiMessage =
 	| Snapshot
 	| ConversationUpdatedEvent
@@ -172,7 +246,59 @@ export type SwToUiMessage =
 	| AgentEventMessage
 	| RunStatusMessage
 	| PermissionRequestMessage
-	| ResponseEnvelope;
+	| ResponseEnvelope
+	| RoutineSaveRequestMessage
+	| RoutineRunEvent
+	| RoutineChangedEvent
+	| RoutineDeletedEvent;
+
+// ---------------------------------------------------------------------------
+// Content script -> Service Worker messages (runtime.onMessage channel)
+// ---------------------------------------------------------------------------
+
+export interface MonitorHelloMessage {
+	type: "monitor.hello";
+	url: string;
+	title: string;
+}
+
+export interface MonitorPageLoadMessage {
+	type: "monitor.page-load";
+	routineId: string;
+	url: string;
+	title: string;
+}
+
+export interface MonitorDomStateMessage {
+	type: "monitor.dom-state";
+	routineId: string;
+	url: string;
+	title: string;
+}
+
+export interface MonitorTimeoutMessage {
+	type: "monitor.timeout";
+	routineId: string;
+	url: string;
+}
+
+export interface MonitorErrorMessage {
+	type: "monitor.error";
+	routineId: string;
+	url: string;
+	error: string;
+}
+
+export type ContentToSwMessage =
+	| MonitorHelloMessage
+	| MonitorPageLoadMessage
+	| MonitorDomStateMessage
+	| MonitorTimeoutMessage
+	| MonitorErrorMessage;
+
+export interface MonitorHelloResponse {
+	routines: Array<{ id: string; trigger: RoutineTrigger }>;
+}
 
 // ---------------------------------------------------------------------------
 // Response payloads

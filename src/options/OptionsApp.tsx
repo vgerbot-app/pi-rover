@@ -1,4 +1,4 @@
-import { Blocks, Info, Plug, Settings2, ShieldCheck, Terminal } from "lucide-react";
+import { Blocks, Info, Plug, Settings2, ShieldCheck, Terminal, Workflow } from "lucide-react";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/i18n";
@@ -8,18 +8,20 @@ import { GeneralSection } from "@/options/sections/general-section";
 import { McpSection } from "@/options/sections/mcp-section";
 import { ModelsSection } from "@/options/sections/models-section";
 import { PermissionsSection } from "@/options/sections/permissions-section";
+import { RoutinesSection } from "@/options/sections/routines-section";
 import { SkillsSection } from "@/options/sections/skills-section";
 
-type OptionsTab = "general" | "models" | "skills" | "mcp" | "permissions" | "about";
+type OptionsTab = "general" | "models" | "skills" | "routines" | "mcp" | "permissions" | "about";
 
 const TAB_ITEMS: Array<{
 	value: OptionsTab;
 	icon: typeof Blocks;
-	labelKey: "nav.general" | "nav.models" | "nav.skills" | "nav.mcp" | "nav.permissions" | "nav.about";
+	labelKey: "nav.general" | "nav.models" | "nav.skills" | "nav.routines" | "nav.mcp" | "nav.permissions" | "nav.about";
 }> = [
 	{ value: "general", icon: Settings2, labelKey: "nav.general" },
 	{ value: "models", icon: Blocks, labelKey: "nav.models" },
 	{ value: "skills", icon: Terminal, labelKey: "nav.skills" },
+	{ value: "routines", icon: Workflow, labelKey: "nav.routines" },
 	{ value: "mcp", icon: Plug, labelKey: "nav.mcp" },
 	{ value: "permissions", icon: ShieldCheck, labelKey: "nav.permissions" },
 	{ value: "about", icon: Info, labelKey: "nav.about" },
@@ -27,7 +29,7 @@ const TAB_ITEMS: Array<{
 
 export function OptionsApp() {
 	const { t } = useI18n();
-	const [tab, setTab] = useState<OptionsTab>("models");
+	const [tab, setTab] = useState<OptionsTab>(() => (window.location.hash === "#routines" ? "routines" : "models"));
 
 	return (
 		<div className="bg-muted/30 min-h-full">
@@ -78,6 +80,9 @@ export function OptionsApp() {
 						</TabsContent>
 						<TabsContent value="skills" className="mt-0">
 							<SkillsSection />
+						</TabsContent>
+						<TabsContent value="routines" className="mt-0">
+							<RoutinesSection />
 						</TabsContent>
 						<TabsContent value="mcp" className="mt-0">
 							<McpSection />
