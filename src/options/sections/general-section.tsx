@@ -1,4 +1,15 @@
-import { Check, Eraser, Languages, Monitor, Moon, RotateCcw, ShieldAlert, ShieldCheck, Sun } from "lucide-react";
+import {
+	Check,
+	Download,
+	Eraser,
+	Languages,
+	Monitor,
+	Moon,
+	RotateCcw,
+	ShieldAlert,
+	ShieldCheck,
+	Sun,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { clearAllConversations, listConversations } from "@/background/conversation-store";
 import { Button } from "@/components/ui/button";
@@ -6,6 +17,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { downloadTextFile } from "@/platform/download";
+import { buildExportFilename, conversationsToJson, EXPORT_FORMAT_JSON } from "@/shared/conversation-export";
 import { DEFAULT_SETTINGS, getSettings, STORAGE_KEYS, subscribeStorageKey, updateSettings } from "@/shared/storage";
 import type { ApprovalMode, BrowserSettings, LocaleCode, ThemeMode } from "@/shared/types";
 
@@ -134,6 +147,26 @@ export function GeneralSection() {
 			setConversationCount(0);
 			setPendingAction(null);
 			setNotice(t("general.clearedToast", { count: removed }));
+		} finally {
+			setBusy(false);
+		}
+	}, [t]);
+
+	const handleExportAll = useCallback(async () => {
+		setBusy(true);
+		try {
+			const records = await listConversations();
+			if (records.length === 0) {
+				setNotice(t("general.exportEmpty"));
+				return;
+			}
+			const now = Date.now();
+			downloadTextFile(
+				buildExportFilename("pi-rover-conversations", "json", now),
+				conversationsToJson(records, now),
+				EXPORT_FORMAT_JSON,
+			);
+			setNotice(t("general.exportAllToast", { count: records.length }));
 		} finally {
 			setBusy(false);
 		}
@@ -301,16 +334,28 @@ export function GeneralSection() {
 								</Button>
 							</div>
 						) : (
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								className="text-destructive hover:text-destructive"
-								onClick={() => setPendingAction("clear")}
-							>
-								<Eraser className="size-3.5" />
-								{t("general.clearConversations")}
-							</Button>
+							<div className="flex items-center gap-2">
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									disabled={busy || conversationCount === 0}
+									onClick={() => void handleExportAll()}
+								>
+									<Download className="size-3.5" />
+									{t("general.exportAll")}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									className="text-destructive hover:text-destructive"
+									onClick={() => setPendingAction("clear")}
+								>
+									<Eraser className="size-3.5" />
+									{t("general.clearConversations")}
+								</Button>
+							</div>
 						)}
 					</div>
 

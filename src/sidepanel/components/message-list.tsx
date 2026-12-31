@@ -3,8 +3,9 @@ import { ArrowDown, Info } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
+import { extractToolResultView } from "@/shared/message-content";
 import type { ConversationRecord } from "@/shared/types";
-import { extractToolResultView, MessageBubble, type ToolLiveState } from "@/sidepanel/components/message-bubble";
+import { MessageBubble, type ToolLiveState } from "@/sidepanel/components/message-bubble";
 import type { UsePortResult } from "@/sidepanel/hooks/use-port";
 
 interface MessageListProps {

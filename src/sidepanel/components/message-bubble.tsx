@@ -4,6 +4,14 @@ import { AlertTriangle, Brain, Globe } from "lucide-react";
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/cn";
+import {
+	extractToolResultView,
+	extractUserText,
+	parseMentionedTabs,
+	safeJson,
+	textFromContent,
+	userImageSources,
+} from "@/shared/message-content";
 import type { MentionedTab } from "@/shared/types";
 import { ToolCallCard, type ToolCallStatus } from "@/sidepanel/components/tool-call-card";
 
@@ -16,69 +24,6 @@ export interface ToolLiveState {
 	isError?: boolean;
 	resultText?: string;
 	imageDataUrls?: string[];
-}
-
-// ---------------------------------------------------------------------------
-// Content extraction helpers
-// ---------------------------------------------------------------------------
-
-export function unescapeXml(text: string): string {
-	return text
-		.replaceAll("&lt;", "<")
-		.replaceAll("&gt;", ">")
-		.replaceAll("&quot;", '"')
-		.replaceAll("&apos;", "'")
-		.replaceAll("&#39;", "'")
-		.replaceAll("&amp;", "&");
-}
-
-const TAB_TAG_RE = /<tab\s+id="(\d+)"\s+title="([^"]*)"\s+url="([^"]*)"\s*\/?>\s*(?:<\/tab>)?/g;
-
-/** Parses the `<mentioned_tabs>` block persisted inside a user message. */
-export function parseMentionedTabs(raw: string): MentionedTab[] {
-	const blockMatch = /<mentioned_tabs>([\s\S]*?)<\/mentioned_tabs>/.exec(raw);
-	const scope = blockMatch?.[1] ?? raw;
-	const tabs: MentionedTab[] = [];
-	for (const match of scope.matchAll(TAB_TAG_RE)) {
-		const tabId = Number(match[1]);
-		if (!Number.isFinite(tabId)) continue;
-		tabs.push({ tabId, title: unescapeXml(match[2] ?? ""), url: unescapeXml(match[3] ?? "") });
-	}
-	return tabs;
-}
-
-/** Extracts the visible user text from the stable `<user_request>` envelope. */
-export function extractUserText(raw: string): string {
-	const match = /<user_request>([\s\S]*?)<\/user_request>/.exec(raw);
-	if (match?.[1]) return match[1].trim();
-	return raw.replace(/<mentioned_tabs>[\s\S]*?<\/mentioned_tabs>/g, "").trim();
-}
-
-/** Accepts both plain-string and block-array message content. */
-function textFromContent(content: UserMessage["content"] | { type: "text"; text: string }[]): string {
-	if (typeof content === "string") return content;
-	return content
-		.filter((block): block is { type: "text"; text: string } => block.type === "text")
-		.map((block) => block.text)
-		.join("\n");
-}
-
-function userImageSources(message: UserMessage): string[] {
-	if (typeof message.content === "string") return [];
-	return message.content
-		.filter((block): block is Extract<(typeof message.content)[number], { type: "image" }> => block.type === "image")
-		.map((block) => `data:${block.mimeType || "image/png"};base64,${block.data}`);
-}
-
-/** Extracts renderable text and image data URLs from a toolResult message. */
-export function extractToolResultView(message: ToolResultMessage): { text: string; images: string[] } {
-	const textParts: string[] = [];
-	const images: string[] = [];
-	for (const block of message.content) {
-		if (block.type === "text") textParts.push(block.text);
-		else if (block.type === "image") images.push(`data:${block.mimeType || "image/png"};base64,${block.data}`);
-	}
-	return { text: textParts.join("\n"), images };
 }
 
 // ---------------------------------------------------------------------------
@@ -161,7 +106,7 @@ function UserBubble({ message }: { message: UserMessage }) {
 	const raw = textFromContent(message.content);
 	const tabs = parseMentionedTabs(raw);
 	const text = extractUserText(raw);
-	const images = userImageSources(message);
+	const images = userImageSources(message.content);
 	return (
 		<div className="flex justify-end">
 			<div className="max-w-[92%] rounded-2xl rounded-br-md bg-primary px-3 py-2 text-primary-foreground shadow-sm">
@@ -303,12 +248,4 @@ export function MessageBubble({ message, toolStates }: MessageBubbleProps) {
 			<pre className="mt-1 overflow-auto whitespace-pre-wrap break-words">{safeJson(message)}</pre>
 		</details>
 	);
-}
-
-function safeJson(value: unknown): string {
-	try {
-		return JSON.stringify(value, null, 2);
-	} catch {
-		return String(value);
-	}
 }
