@@ -122,10 +122,14 @@ export interface RoutineRunNowMessage {
 	routineId: string;
 }
 
-export interface RoutineSaveRespondMessage {
-	type: "routine.save-respond";
+export interface RoutineSaveRespondParams {
 	requestId: string;
 	decision: "save" | "cancel";
+}
+
+export interface RoutineSaveRespondMessage {
+	type: "routine.save-respond";
+	params: RoutineSaveRespondParams;
 }
 
 export type UiToSwMessage =
@@ -227,6 +231,8 @@ export interface RoutineSaveRequestMessage {
 	requestId: string;
 	routine: Routine;
 	summary: string;
+	/** True only when an existing routine id is being updated; the draft always carries a generated id. */
+	isUpdate: boolean;
 }
 
 export interface RoutineRunEvent {

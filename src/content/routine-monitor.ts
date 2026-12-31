@@ -1,7 +1,26 @@
 // Content script: asks the SW for matching routines, then monitors page state locally.
-// Self-contained: only the typed browser polyfill and pure glob matching are imported.
-import { browser } from "@/platform/extension-api";
+// This bundle MUST stay dependency-free and be emitted as a classic script (the MV3
+// content_scripts entry is not a module): no runtime imports, only `import type`,
+// so Vite emits a single file with no ESM `import` statements.
 import type { ContentToSwMessage, MonitorHelloResponse } from "@/shared/protocol";
+
+/**
+ * Promise wrapper over the callback channel. Uses the global `chrome` provided
+ * to content scripts (Chromium and Firefox MV3 both expose it); do NOT import
+ * the webextension polyfill here, or this entry becomes an ESM chunk the
+ * classic content-script loader cannot execute.
+ */
+function sendRuntimeMessage(message: ContentToSwMessage): Promise<unknown> {
+	const { promise, resolve, reject } = Promise.withResolvers<unknown>();
+	chrome.runtime.sendMessage(message, (response: unknown) => {
+		if (chrome.runtime.lastError) {
+			reject(new Error(chrome.runtime.lastError.message ?? "runtime.sendMessage failed"));
+			return;
+		}
+		resolve(response);
+	});
+	return promise;
+}
 
 // Local copy of glob matching (kept tiny so the content bundle stays dependency-free).
 function globToRegExp(glob: string): RegExp {
@@ -40,14 +59,14 @@ interface HelloRoutine {
 }
 
 function send(message: ContentToSwMessage): void {
-	void browser.runtime.sendMessage(message).catch((error: unknown) => {
+	void sendRuntimeMessage(message).catch((error: unknown) => {
 		console.warn("[rover-monitor] message failed", message.type, error);
 	});
 }
 
 async function hello(url: string): Promise<MonitorHelloResponse | null> {
 	try {
-		const response = (await browser.runtime.sendMessage({
+		const response = (await sendRuntimeMessage({
 			type: "monitor.hello",
 			url,
 			title: document.title,

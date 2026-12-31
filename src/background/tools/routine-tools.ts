@@ -78,7 +78,8 @@ const saveParameters = obj({
 	delivery: opt(obj({ onSuccess: opt(str({ description: "silent|notification" })) })),
 	cooldownMs: opt(num({ minimum: 0, maximum: 3_600_000 })),
 	maxRunsPerDay: opt(num({ minimum: 1, maximum: 200 })),
-	sourceConversationId: str({ description: "Ignored; the tool stamps the current conversation" }),
+	// sourceConversationId is intentionally absent: it is stamped from the run
+	// context before validation, never supplied by the model.
 });
 
 interface RoutineListItem {
@@ -119,9 +120,15 @@ export function createRoutineTools(deps: RoutineToolDeps): AgentTool[] {
 			parameters: saveParameters,
 			executionMode: "sequential",
 			async execute(_id, raw) {
-				const validation = validateRoutineInput(raw);
+				// Stamp the trusted conversation id before the shared validator runs;
+				// the model never sees or supplies this internal field.
+				const rawWithConversation: unknown =
+					raw && typeof raw === "object"
+						? { ...(raw as Record<string, unknown>), sourceConversationId: deps.conversationId }
+						: raw;
+				const validation = validateRoutineInput(rawWithConversation);
 				if (!validation.ok) return textResult(`ERROR: ${validation.error}`);
-				const input: RoutineSaveInput = { ...validation.value, sourceConversationId: deps.conversationId };
+				const input: RoutineSaveInput = validation.value;
 
 				const existing = input.id ? await deps.store.getRoutine(input.id) : undefined;
 				const built = buildRoutineFromInput(input, { existing });
@@ -129,7 +136,7 @@ export function createRoutineTools(deps: RoutineToolDeps): AgentTool[] {
 				const draft = built.routine;
 				const summary = summarizeRoutine(draft);
 
-				const decision = await requestRoutineSaveConfirmation(draft, summary);
+				const decision = await requestRoutineSaveConfirmation(draft, summary, Boolean(existing));
 				if (decision !== "save") return textResult("Routine save cancelled by user.");
 
 				await deps.store.putRoutine(draft);

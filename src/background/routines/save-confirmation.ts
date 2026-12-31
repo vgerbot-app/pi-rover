@@ -35,7 +35,11 @@ export function respondToRoutineSave(requestId: string, decision: SaveDecision):
 }
 
 /** Broadcasts the draft card and waits for the user; no panel or 5-minute timeout means cancel. */
-export function requestRoutineSaveConfirmation(routine: Routine, summary: string): Promise<SaveDecision> {
+export function requestRoutineSaveConfirmation(
+	routine: Routine,
+	summary: string,
+	isUpdate: boolean,
+): Promise<SaveDecision> {
 	const requestId = createId("req");
 	return new Promise<SaveDecision>((resolve) => {
 		if (!transport || transport.connectionCount() === 0) {
@@ -50,6 +54,6 @@ export function requestRoutineSaveConfirmation(routine: Routine, summary: string
 			}
 		}, 5 * 60_000);
 		pending.set(requestId, { resolve, timer });
-		transport.broadcast({ type: "routine.save-request", requestId, routine, summary });
+		transport.broadcast({ type: "routine.save-request", requestId, routine, summary, isUpdate });
 	});
 }

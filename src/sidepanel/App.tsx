@@ -221,9 +221,16 @@ export function App() {
 
 	const handleSaveRespond = useCallback(
 		(requestId: string, decision: "save" | "cancel") => {
-			void sendRequest({ type: "routine.save-respond", requestId, decision }).catch((error) => {
-				console.error("[pi-sidepanel] routine save response failed", error);
-			});
+			void sendRequest({ type: "routine.save-respond", params: { requestId, decision } })
+				.then((response) => {
+					if (!response.ok) {
+						// The SW no longer holds this card (SW restart/expiry): drop it instead of leaving a dead button.
+						setSaveQueue((previous) => previous.filter((item) => item.requestId !== requestId));
+					}
+				})
+				.catch((error) => {
+					console.error("[pi-sidepanel] routine save response failed", error);
+				});
 		},
 		[sendRequest],
 	);

@@ -102,6 +102,54 @@ describe("routine_save tool", () => {
 		expect(broadcast).toHaveBeenCalledWith(expect.objectContaining({ type: "routine.changed" }));
 	});
 
+	it("resolves when the side-panel response travels inside params despite transport requestId overwrite", async () => {
+		// Mirrors use-port.ts sendRequest: the transport stamps a fresh top-level
+		// requestId via { ...message, requestId }, so the business id must live in params.
+		const resultPromise = execute("routine_save", saveArgs());
+		await vi.waitFor(() => {
+			expect(
+				broadcast.mock.calls.some((c: unknown[]) => (c[0] as SwToUiMessage).type === "routine.save-request"),
+			).toBe(true);
+		});
+		const request = broadcast.mock.calls.find(
+			(c: unknown[]) => (c[0] as SwToUiMessage).type === "routine.save-request",
+		)?.[0] as RoutineSaveRequestMessage;
+
+		// Simulate the wire message App.tsx sends and use-port.ts serializes.
+		const outgoing = {
+			type: "routine.save-respond" as const,
+			params: { requestId: request.requestId, decision: "save" as const },
+		};
+		const wire = { ...outgoing, requestId: "req_transport_envelope_id" };
+		// PortHub reads message.params.requestId, not the overwritten top-level id.
+		const handled = respondToRoutineSave(wire.params.requestId, wire.params.decision);
+		expect(handled).toBe(true);
+
+		const result = await resultPromise;
+		const text = result.content[0];
+		if (text.type === "text") expect(text.text).toContain("Routine saved");
+		expect(store.routines.size).toBe(1);
+	});
+
+	it("stamps sourceConversationId itself when the model omits the internal field", async () => {
+		const { sourceConversationId: _omitted, ...modelArgs } = saveArgs();
+		const resultPromise = execute("routine_save", modelArgs);
+		await vi.waitFor(() => {
+			expect(
+				broadcast.mock.calls.some((c: unknown[]) => (c[0] as SwToUiMessage).type === "routine.save-request"),
+			).toBe(true);
+		});
+		const request = broadcast.mock.calls.find(
+			(c: unknown[]) => (c[0] as SwToUiMessage).type === "routine.save-request",
+		)?.[0] as RoutineSaveRequestMessage;
+		expect(request.routine.sourceConversationId).toBe("conv_real");
+		respondToRoutineSave(request.requestId, "save");
+		const result = await resultPromise;
+		const text = result.content[0];
+		if (text.type === "text") expect(text.text).toContain("Routine saved");
+		expect(store.routines.size).toBe(1);
+	});
+
 	it("returns cancellation text without writing", async () => {
 		const resultPromise = execute("routine_save", saveArgs());
 		await vi.waitFor(() => {

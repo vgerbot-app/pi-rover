@@ -46,7 +46,9 @@ export function RoutineSaveCard({ request, onRespond, onDismiss }: RoutineSaveCa
 		>
 			<div className="flex items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
 				<Workflow className="size-4 shrink-0" />
-				<span className="flex-1">{routine.id ? t("routineSave.updateTitle") : t("routineSave.createTitle")}</span>
+				<span className="flex-1">
+					{request.isUpdate ? t("routineSave.updateTitle") : t("routineSave.createTitle")}
+				</span>
 				{decision === "save" ? (
 					<span className="flex items-center gap-1 text-xs font-normal text-amber-700 dark:text-amber-300">
 						<CheckCircle2 className="size-3.5" />

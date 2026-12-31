@@ -72,6 +72,20 @@ export class PortHub {
 				this.ports.delete(port);
 			}
 		}
+		// The Options page subscribes to routine events over runtime.onMessage and
+		// owns no long-lived panel port; fan those events out on the runtime channel
+		// too. The SW does not receive its own sendMessage, and its monitor listener
+		// ignores non-monitor messages.
+		if (
+			typeof message === "object" &&
+			message !== null &&
+			"type" in message &&
+			(message.type === "routine.changed" || message.type === "routine.deleted" || message.type === "routine.run")
+		) {
+			void browser.runtime.sendMessage(message).catch(() => {
+				// No Options listener open: expected when the page is closed.
+			});
+		}
 	}
 
 	async buildSnapshot(): Promise<Snapshot> {
@@ -281,7 +295,7 @@ export class PortHub {
 					return;
 				}
 				case "routine.save-respond": {
-					const handled = respondToRoutineSave(message.requestId, message.decision);
+					const handled = respondToRoutineSave(message.params.requestId, message.params.decision);
 					this.reply(port, requestId, handled ? { ok: true } : { ok: false, error: "Unknown or expired request" });
 					return;
 				}
