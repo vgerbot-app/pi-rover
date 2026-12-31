@@ -1,9 +1,10 @@
-import type { Agent } from "@earendil-works/pi-agent-core";
+import type { Agent, AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ImageContent } from "@earendil-works/pi-ai";
 import { createRunAgent } from "@/background/agent-factory";
 import { getConversation, saveConversation } from "@/background/conversation-store";
+import { prepareRetryMessages } from "@/background/retry-turn";
 import type { RoutineStorePort } from "@/background/routines/engine";
-import { renderUserMessage } from "@/shared/mention";
+import { parseMentionedTabs, renderUserMessage } from "@/shared/mention";
 import type { RunStatusValue, SendResult, SwToUiMessage } from "@/shared/protocol";
 import { getModelProfiles, getSelectedModelId, getSettings } from "@/shared/storage";
 import type {
@@ -91,6 +92,41 @@ export class SessionManager {
 		return profiles[0] ?? null;
 	}
 
+	async retryLastTurn(conversationId: string): Promise<SendResult> {
+		const record = await getConversation(conversationId);
+		if (!record) return { ok: false, errorCode: "conversation_not_found", error: "Conversation not found" };
+
+		const prepared = prepareRetryMessages(record.messages as AgentMessage[]);
+		if (!prepared || prepared.messages.length === 0) {
+			return { ok: false, errorCode: "nothing_to_retry", error: "Nothing to retry" };
+		}
+		const { messages: history, replacePersistedHistory: replaceHistory } = prepared;
+
+		const lastUserIndex = history.findLastIndex((message) => message.role === "user");
+		const lastUser = lastUserIndex >= 0 ? history[lastUserIndex] : undefined;
+		const text = lastUser
+			? typeof lastUser.content === "string"
+				? lastUser.content
+				: lastUser.content
+						.filter((block): block is { type: "text"; text: string } => block.type === "text")
+						.map((block) => block.text)
+						.join("\n")
+			: "";
+		const mentionedTabs = parseMentionedTabs(text);
+		return this.runTurn({
+			record,
+			history,
+			replaceHistory,
+			mentionedTabs,
+			run: async (agent) => {
+				// history is already truncated to the last user boundary for a failed
+				// assistant; assign it in case agent-core state includes replay changes.
+				if (replaceHistory) agent.state.messages = history;
+				await agent.continue();
+			},
+		});
+	}
+
 	async sendMessage(params: {
 		conversationId: string;
 		text: string;
@@ -98,13 +134,49 @@ export class SessionManager {
 		skillId?: string;
 		attachments?: AttachmentPayload[];
 	}): Promise<SendResult> {
-		const existing = this.runs.get(params.conversationId);
+		const record = await getConversation(params.conversationId);
+		if (!record) return { ok: false, errorCode: "conversation_not_found", error: "Conversation not found" };
+
+		const settings = await getSettings();
+		const renderedUserMessage = renderUserMessage(params.text, params.mentionedTabs);
+		const images: ImageContent[] | undefined = params.attachments
+			?.filter((attachment) => attachment.mimeType.startsWith("image/"))
+			.map((attachment) => ({
+				type: "image" as const,
+				data: attachment.dataBase64,
+				mimeType: attachment.mimeType,
+			}));
+
+		return this.runTurn({
+			record,
+			history: record.messages as AgentMessage[],
+			mentionedTabs: params.mentionedTabs,
+			beforeStart: (nextRecord) => {
+				// First user turn renames the conversation from the raw text.
+				const rawTitle = params.text.trim().replace(/\s+/g, " ").slice(0, 32);
+				if (rawTitle && isDefaultTitle(nextRecord.title, settings.locale)) {
+					nextRecord.title = rawTitle;
+				}
+			},
+			run: async (agent) => {
+				await agent.prompt(renderedUserMessage, images && images.length > 0 ? images : undefined);
+			},
+		});
+	}
+
+	private async runTurn(params: {
+		record: ConversationRecord;
+		history: AgentMessage[];
+		replaceHistory?: boolean;
+		mentionedTabs: MentionedTab[];
+		beforeStart?: (record: ConversationRecord) => void;
+		run: (agent: Agent) => Promise<void>;
+	}): Promise<SendResult> {
+		const { record } = params;
+		const existing = this.runs.get(record.id);
 		if (existing && (existing.status === "running" || existing.status === "waiting_approval")) {
 			return { ok: false, errorCode: "conversation_busy" };
 		}
-
-		const record = await getConversation(params.conversationId);
-		if (!record) return { ok: false, errorCode: "conversation_not_found", error: "Conversation not found" };
 
 		const profile = await this.resolveProfile(record);
 		if (!profile) {
@@ -112,16 +184,15 @@ export class SessionManager {
 			return { ok: false, errorCode: "model_missing", error: "No model profile configured" };
 		}
 
-		const settings = await getSettings();
 		const abort = new AbortController();
 		let run!: ActiveRun;
 		try {
 			const bundle = await createRunAgent({
 				conversationId: record.id,
 				profile,
-				history: record.messages,
+				history: params.history,
 				mentionedTabs: params.mentionedTabs,
-				locale: settings.locale,
+				locale: (await getSettings()).locale,
 				broadcast: this.deps.broadcast,
 				routineStore: this.deps.routineStore,
 				routineHooks: this.deps.routineHooks,
@@ -135,8 +206,10 @@ export class SessionManager {
 			run = { agent: bundle.agent, abort, status: "running", userStopped: false };
 			this.runs.set(record.id, run);
 
+			if (params.replaceHistory) record.messages = params.history;
 			record.status = "running";
 			record.errorMessage = undefined;
+			params.beforeStart?.(record);
 			await this.persist(record);
 			this.emitStatus(record.id, "running");
 
@@ -151,22 +224,8 @@ export class SessionManager {
 				}
 			});
 
-			// First user turn renames the conversation from the raw text.
-			const rawTitle = params.text.trim().replace(/\s+/g, " ").slice(0, 32);
-			if (rawTitle && isDefaultTitle(record.title, settings.locale)) {
-				record.title = rawTitle;
-			}
-
-			const renderedUserMessage = renderUserMessage(params.text, params.mentionedTabs);
-			const images: ImageContent[] | undefined = params.attachments
-				?.filter((attachment) => attachment.mimeType.startsWith("image/"))
-				.map((attachment) => ({
-					type: "image" as const,
-					data: attachment.dataBase64,
-					mimeType: attachment.mimeType,
-				}));
 			try {
-				await bundle.agent.prompt(renderedUserMessage, images && images.length > 0 ? images : undefined);
+				await params.run(bundle.agent);
 			} finally {
 				unsubscribe();
 			}
@@ -180,6 +239,8 @@ export class SessionManager {
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			console.error("[pi-browser] run failed", error);
+			const activeRun = this.runs.get(record.id);
+			if (activeRun) record.messages = activeRun.agent.state.messages;
 			record.status = "error";
 			record.errorMessage = message;
 			try {

@@ -9,7 +9,7 @@ export interface SlashToken {
 	tokenEnd: number;
 }
 
-export type BuiltinCommandName = "new" | "settings" | "stop" | "read-page" | "screenshot" | "list-tabs";
+export type BuiltinCommandName = "new" | "retry" | "settings" | "stop" | "read-page" | "screenshot" | "list-tabs";
 
 export interface BuiltinCommand {
 	name: BuiltinCommandName;
@@ -20,6 +20,7 @@ export interface BuiltinCommand {
 
 export const BUILTIN_COMMANDS: BuiltinCommand[] = [
 	{ name: "new", kind: "command", slash: "/new" },
+	{ name: "retry", kind: "command", slash: "/retry" },
 	{ name: "settings", kind: "command", slash: "/settings" },
 	{ name: "stop", kind: "command", slash: "/stop" },
 	{ name: "read-page", kind: "action", slash: "/read-page" },

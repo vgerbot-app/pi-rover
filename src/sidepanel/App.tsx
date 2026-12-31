@@ -180,6 +180,22 @@ export function App() {
 		[activeConversationId, createConversation, lastSnapshot?.selectedModelId, sendRequest, t],
 	);
 
+	const handleRetry = useCallback(async (): Promise<ComposerSendResult> => {
+		if (!activeConversationId) {
+			return { ok: false, errorCode: "nothing_to_retry", error: "Nothing to retry" };
+		}
+		const response = await sendRequest<SendResult>(
+			{ type: "run.retry", conversationId: activeConversationId },
+			SEND_RUN_TIMEOUT_MS,
+		);
+		if (!response.ok || response.data?.ok === false) {
+			const failure = sendFailureResult(response, t);
+			if (failure.errorCode === "nothing_to_retry") return { ...failure, error: t("chat.retryEmpty") };
+			return failure;
+		}
+		return { ok: true };
+	}, [activeConversationId, sendRequest, t]);
+
 	const handleStop = useCallback(() => {
 		if (!activeConversationId) return;
 		void sendRequest({ type: "run.stop", conversationId: activeConversationId }).catch((error) => {
@@ -254,6 +270,7 @@ export function App() {
 			) : null}
 
 			<Composer
+				onRetry={handleRetry}
 				skills={lastSnapshot?.skills ?? []}
 				profiles={lastSnapshot?.modelProfiles ?? []}
 				selectedModelId={lastSnapshot?.selectedModelId ?? null}

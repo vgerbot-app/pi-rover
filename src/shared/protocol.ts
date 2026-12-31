@@ -65,6 +65,10 @@ export interface RunStopMessage {
 	type: "run.stop";
 	conversationId: string;
 }
+export interface RunRetryMessage {
+	type: "run.retry";
+	conversationId: string;
+}
 
 export interface PermissionRespondParams {
 	requestId: string;
@@ -133,6 +137,7 @@ export type UiToSwMessage =
 	| (ConversationSelectModelMessage & { requestId?: string })
 	| (MessageSendMessage & { requestId?: string })
 	| (RunStopMessage & { requestId?: string })
+	| (RunRetryMessage & { requestId?: string })
 	| (PermissionRespondMessage & { requestId?: string })
 	| (ModelTestMessage & { requestId?: string })
 	| (McpTestMessage & { requestId?: string })
@@ -319,6 +324,6 @@ export interface McpTestResult {
 
 export interface SendResult {
 	ok: boolean;
-	errorCode?: "conversation_busy" | "model_missing" | string;
+	errorCode?: "conversation_busy" | "model_missing" | "nothing_to_retry" | string;
 	error?: string;
 }

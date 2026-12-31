@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseMentionToken } from "@/shared/mention";
+import { parseMentionedTabs, parseMentionToken, renderUserMessage } from "@/shared/mention";
 import type { Skill } from "@/shared/types";
 import {
 	ACTION_TEMPLATES,
+	BUILTIN_COMMANDS,
 	extractRawArgs,
 	filterSlashItems,
 	parseSlashInput,
@@ -102,6 +103,8 @@ describe("renderSkillPrompt", () => {
 describe("resolveBuiltinCommand", () => {
 	it("resolves commands with or without leading slash", () => {
 		expect(resolveBuiltinCommand("/new")?.name).toBe("new");
+		expect(resolveBuiltinCommand("/retry")?.name).toBe("retry");
+		expect(BUILTIN_COMMANDS.some((command) => command.name === "retry")).toBe(true);
 		expect(resolveBuiltinCommand("settings")?.kind).toBe("command");
 		expect(resolveBuiltinCommand("/read-page")?.kind).toBe("action");
 		expect(resolveBuiltinCommand("/nope")).toBeNull();
@@ -115,6 +118,13 @@ describe("resolveBuiltinCommand", () => {
 	it("extracts raw arguments after the token", () => {
 		const token = parseSlashInput("/greet")!;
 		expect(extractRawArgs("/greet hello world", token)).toBe("hello world");
+	});
+});
+
+describe("persisted mention metadata", () => {
+	it("round-trips tab metadata for retry", () => {
+		const text = renderUserMessage("retry this", [{ tabId: 7, title: "Example", url: "https://example.com" }]);
+		expect(parseMentionedTabs(text)).toEqual([{ tabId: 7, title: "Example", url: "https://example.com" }]);
 	});
 });
 

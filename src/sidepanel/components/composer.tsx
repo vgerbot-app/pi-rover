@@ -59,6 +59,7 @@ interface ComposerProps {
 	/** The active conversation is currently running; shows Stop instead of Send. */
 	running: boolean;
 	onSend: (draft: ComposerSendDraft) => Promise<ComposerSendResult>;
+	onRetry: () => Promise<ComposerSendResult>;
 	onStop: () => void;
 	onCreateConversation: () => Promise<unknown> | unknown;
 }
@@ -108,6 +109,7 @@ export function Composer({
 	sendOnEnter,
 	running,
 	onSend,
+	onRetry,
 	onStop,
 	onCreateConversation,
 }: ComposerProps) {
@@ -139,6 +141,13 @@ export function Composer({
 		}));
 		const builtins: SlashViewItem[] = [
 			{ key: "cmd-new", group: "commands", kind: "command", slash: "/new", name: t("chat.new") },
+			{
+				key: "cmd-retry",
+				group: "commands",
+				kind: "command",
+				slash: "/retry",
+				name: t("slash.commands.retry"),
+			},
 			{
 				key: "cmd-settings",
 				group: "commands",
@@ -266,9 +275,16 @@ export function Composer({
 		setMenuDismissed(false);
 		if (item.kind === "command") {
 			const command = resolveBuiltinCommand(item.slash);
+			let result: ComposerSendResult | null = null;
 			if (command?.name === "new") await onCreateConversation();
+			else if (command?.name === "retry") result = await onRetry();
 			else if (command?.name === "settings") await browser.runtime.openOptionsPage();
 			else if (command?.name === "stop") onStop();
+
+			if (result && !result.ok) {
+				setHint(result.errorCode === "conversation_busy" ? t("chat.busy") : result.error || t("chat.error"));
+				return;
+			}
 			setText("");
 			setCaret(0);
 			setMentionedTabs([]);
@@ -308,12 +324,13 @@ export function Composer({
 
 	const handleSend = async () => {
 		const trimmed = text.trim();
-		if (!trimmed || submitting || running) return;
+		if (!trimmed || submitting) return;
 		const invocation = resolveTypedSlash(trimmed, slashItems);
 		if (invocation) {
 			await executeSlash(invocation.item, invocation.rawArgs);
 			return;
 		}
+		if (running) return;
 		await submitDraft(trimmed);
 	};
 

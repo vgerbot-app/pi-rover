@@ -195,6 +195,24 @@ export class PortHub {
 					await this.sessions?.stop(message.conversationId);
 					this.reply(port, requestId, { ok: true });
 					return;
+				case "run.retry": {
+					const result = await this.sessions?.retryLastTurn(message.conversationId);
+					if (!result) {
+						this.reply(port, requestId, {
+							ok: false,
+							errorCode: "session_unavailable",
+							error: "Session manager is unavailable",
+						});
+						return;
+					}
+					this.reply(port, requestId, {
+						ok: result.ok,
+						data: result,
+						error: result.error,
+						errorCode: result.errorCode,
+					});
+					return;
+				}
 				case "permission.respond": {
 					const handled = respondToPermission(message.params.requestId, message.params.decision);
 					this.reply(port, requestId, handled ? { ok: true } : { ok: false, error: "Unknown or expired request" });

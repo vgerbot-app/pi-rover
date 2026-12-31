@@ -1,3 +1,5 @@
+import type { MentionedTab } from "@/shared/types";
+
 export interface MentionToken {
 	/** Start index of the `@` token. */
 	tokenStart: number;
@@ -19,15 +21,26 @@ export function parseMentionToken(text: string, cursorPosition: number): Mention
 	return { tokenStart: atIndex, tokenEnd: cursorPosition, query: match[2] };
 }
 
-/** Extracts tab ids persisted inside a rendered `<mentioned_tabs>` block. */
-export function extractMentionedTabIds(text: string): number[] {
-	const ids: number[] = [];
-	const re = /<tab\s+id="(\d+)"/g;
-	for (const match of text.matchAll(re)) {
-		const id = Number(match[1]);
-		if (Number.isFinite(id) && !ids.includes(id)) ids.push(id);
+/** Restores the tab metadata persisted in a rendered `<mentioned_tabs>` block. */
+export function parseMentionedTabs(text: string): MentionedTab[] {
+	const block = /<mentioned_tabs>([\s\S]*?)<\/mentioned_tabs>/i.exec(text)?.[1] ?? "";
+	const tabs: MentionedTab[] = [];
+	for (const match of block.matchAll(/<tab\s+([^>]*?)>\s*<\/tab>/g)) {
+		const attributes = match[1] ?? "";
+		const read = (name: string): string => {
+			const raw = new RegExp(`${name}="([^"]*)"`, "i").exec(attributes)?.[1] ?? "";
+			return raw
+				.replaceAll("&quot;", '"')
+				.replaceAll("&apos;", "'")
+				.replaceAll("&lt;", "<")
+				.replaceAll("&gt;", ">")
+				.replaceAll("&amp;", "&");
+		};
+		const tabId = Number(read("id"));
+		if (!Number.isFinite(tabId) || tabs.some((tab) => tab.tabId === tabId)) continue;
+		tabs.push({ tabId, title: read("title"), url: read("url") });
 	}
-	return ids;
+	return tabs;
 }
 
 /** XML-escapes text inserted into the user-message mention block. */
