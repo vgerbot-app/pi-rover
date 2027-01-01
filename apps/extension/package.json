@@ -17,7 +17,8 @@
     "build": "pnpm run build:chromium && pnpm run build:firefox",
     "test": "vitest --run",
     "check": "biome check src test && tsc --noEmit",
-    "lint:firefox": "web-ext lint --source-dir dist/firefox"
+    "lint:firefox": "web-ext lint --source-dir dist/firefox",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "1.12.0",
