@@ -5,14 +5,17 @@
   "type": "module",
   "description": "Browser automation side panel powered by Pi.",
   "license": "Apache-2.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0",
+    "pnpm": ">=12.25.1"
   },
   "scripts": {
+    "preinstall": "node scripts/ensure-pnpm.mjs",
     "dev": "vite build --mode chromium --watch",
     "build:chromium": "vite build --mode chromium",
     "build:firefox": "vite build --mode firefox",
-    "build": "npm run build:chromium && npm run build:firefox",
+    "build": "pnpm run build:chromium && pnpm run build:firefox",
     "test": "vitest --run",
     "check": "biome check src test && tsc --noEmit",
     "lint:firefox": "web-ext lint --source-dir dist/firefox"

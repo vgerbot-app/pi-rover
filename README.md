@@ -11,21 +11,20 @@ This repository is standalone. It consumes the published Pi packages from npm:
 ## Requirements
 
 - Node.js 22.19 or newer
-- npm
+- pnpm 12.25.1 or newer (Corepack: `corepack enable pnpm`)
 - Chromium/Chrome 121+ for the Chromium build
 - Firefox 128+ for the Firefox build
 
 ## Install
 
 ```bash
-npm ci --ignore-scripts
+pnpm install --frozen-lockfile
 ```
 
-If this is the first lockfile generation or `package-lock.json` changes:
+When dependencies change:
 
 ```bash
-npm install --package-lock-only --ignore-scripts
-npm ci --ignore-scripts
+pnpm install
 ```
 
 ## Develop
@@ -33,7 +32,7 @@ npm ci --ignore-scripts
 Watch and rebuild the Chromium bundle:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 Then open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select `dist/chromium`. After source changes, reload the extension and reopen the side panel.
@@ -41,8 +40,8 @@ Then open `chrome://extensions`, enable Developer mode, choose **Load unpacked**
 ## Build
 
 ```bash
-npm run build:chromium
-npm run build:firefox
+pnpm build:chromium
+pnpm build:firefox
 ```
 
 Load `dist/chromium` as an unpacked extension in Chromium, or load `dist/firefox/manifest.json` as a temporary add-on in `about:debugging` in Firefox.
@@ -50,12 +49,12 @@ Load `dist/chromium` as an unpacked extension in Chromium, or load `dist/firefox
 ## Test and check
 
 ```bash
-npm run check
-npm test
-npm run lint:firefox
+pnpm check
+pnpm test
+pnpm lint:firefox
 ```
 
-`npm run check` runs Biome and TypeScript. The Vitest suite covers pure logic, stores, protocols, browser-tool behavior and selected components.
+`pnpm check` runs Biome and TypeScript. The Vitest suite covers pure logic, stores, protocols, browser-tool behavior and selected components.
 
 Real-browser E2E notes and an optional Puppeteer harness live in [`.agents/skills/rover-browser-testing/`](.agents/skills/rover-browser-testing/SKILL.md).
 
