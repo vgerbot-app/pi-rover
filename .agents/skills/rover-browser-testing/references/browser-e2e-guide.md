@@ -10,7 +10,7 @@
 与自包含脚本 [`../scripts/self-contained-smoke.mjs`](../scripts/self-contained-smoke.mjs)）。
 
 > 路径说明：本手册最初写在 `/tmp`，文中部分命令以 `/tmp/rover-*.mjs` 举例；技能内的权威副本在
-> `../scripts/`，且 harness 默认按自身位置推导 `<repo>/dist/chromium`，不再依赖 `/tmp`。
+> `../scripts/`，且 harness 默认按自身位置推导 `<repo>/apps/extension/dist/chromium`，不再依赖 `/tmp`。
 
 ---
 
@@ -20,10 +20,10 @@
 - 验证扩展页面（sidepanel / options / content script 注入页）的真实渲染与点击；
 - 验证 IndexedDB（`pi_browser_extension`）、`chrome.storage`、port 消息、service worker 生命周期；
 - 验证真实文件下载、剪贴板、`chrome.tabs/scripting/debugger` 等 API 的实际行为；
-- 构建产物（`dist/chromium`）的端到端冒烟，作为 node 环境 vitest 的补充。
+- 构建产物（`apps/extension/dist/chromium`）的端到端冒烟，作为 node 环境 vitest 的补充。
 
 **不适合（继续用 vitest 单测）：**
-- 纯函数/序列化/匹配/归一化逻辑——`test/*.test.ts` 更快更确定；
+- 纯函数/序列化/匹配/归一化逻辑——`apps/extension/test/*.test.ts` 更快更确定；
 - 网络协议细节、MCP/HTTP client——用 mock server；
 - 跨浏览器矩阵与 CI 长跑——本手册是本地有头冒烟方案。
 
@@ -36,7 +36,7 @@
 
 ```
 Puppeteer (Node)
-  └─ Chrome for Testing 131（独立 user-data-dir，--load-extension=dist/chromium）
+  └─ Chrome for Testing 131（独立 user-data-dir，--load-extension=apps/extension/dist/chromium）
        ├─ Service Worker（扩展后台，CDP target 可连）
        ├─ chrome-extension://<id>/options.html     （普通标签页，可自动化）
        ├─ chrome-extension://<id>/sidepanel.html  （当普通标签页打开，可自动化）
@@ -75,9 +75,9 @@ Puppeteer (Node)
 - 受限/容器环境加 `--no-sandbox`（否则 `No usable sandbox!` FATAL）。
 - 被测产物：
   ```bash
-  npm run build:chromium        # 产出 dist/chromium（改代码后必须重新 build）
+  pnpm build:chromium           # 产出 apps/extension/dist/chromium（改代码后必须重新 build）
   ```
-- 扩展关键标识（来自 `src/background/conversation-store.ts`、`manifest/`）：
+- 扩展关键标识（来自 `apps/extension/src/background/conversation-store.ts`、`apps/extension/manifest/`）：
   - IndexedDB 库名 `pi_browser_extension`，store `conversations`，keyPath `id`；
   - 页面 `options.html`（`options_ui.open_in_tab: true`）、`sidepanel.html`；
   - 后台入口 `service-worker.js`；
@@ -87,7 +87,7 @@ Puppeteer (Node)
 
 ## 4. 标准测试生命周期（任何场景都按这 6 步）
 
-1. **构建产物**：`npm run build:chromium`（测试跑的是 `dist/`，不是 src/）。
+1. **构建产物**：`pnpm build:chromium`（测试跑的是 `apps/extension/dist/`，不是 src/）。
 2. **启动隔离 Chrome**：临时 `userDataDir` + `--load-extension` + 远程调试（puppeteer 自动）。
 3. **定位扩展 ID 与 Service Worker**：CDP `Target.getTargets` 找 `service-worker.js`，
    从 URL 取 host 得到 `extId`；需要直接执行后台代码时可连 SW target（见 6.4）。
@@ -198,7 +198,7 @@ await page.evaluate(async (record) => {
 ```
 
 注意 IDB 升级：直接 `open(name)` 用现有 version 即可；不要在注入里触发 `onupgradeneeded`
-（store 已由扩展代码创建）。数据形状对照 `src/shared/types.ts` 与对应 store 模块。
+（store 已由扩展代码创建）。数据形状对照 `apps/extension/src/shared/types.ts` 与对应 store 模块。
 
 **B. 直接写 `chrome.storage.local`（设置、模型配置、选中项）**
 
@@ -210,12 +210,12 @@ await page.evaluate(async (patch) => {
 }, { pi_browser_settings: { locale: "en-US", /* …完整设置 */ } });
 ```
 
-键名与默认值查 `src/shared/storage.ts`。注意 UI 可能订阅 storage 变化自动刷新。
+键名与默认值查 `apps/extension/src/shared/storage.ts`。注意 UI 可能订阅 storage 变化自动刷新。
 
 **C. 走真实 port 协议（验证消息/SW 编排时）**
 
 在页面上下文里用扩展自己的 `browser.runtime.connect({ name: PI_PORT })` 发消息，
-或直接驱动 UI（更接近真实用户）。协议定义见 `src/shared/protocol.ts`
+或直接驱动 UI（更接近真实用户）。协议定义见 `apps/extension/src/shared/protocol.ts`
 （`UiToSwMessage` / `SwToUiMessage`、`ResponseEnvelope`、`Snapshot`）。
 需要断言 SW 内部状态时，连接 service worker target 执行（6.4）。
 
@@ -326,7 +326,7 @@ import {
 
 已跑通的参考场景：[`../scripts/example-export-scenario.mjs`](../scripts/example-export-scenario.mjs)
 （从仓库根运行 `node ./.agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs`，
-7/7 通过；需先 `npm run build:chromium` 并提供 `puppeteer-core`），它演示了 seedIdb → options 点击 →
+7/7 通过；需先 `pnpm build:chromium` 并提供 `puppeteer-core`），它演示了 seedIdb → options 点击 →
 下载断言 → sidepanel 菜单 → MD/JSON 断言的完整骨架。复制它改成你的功能即可。
 
 一个新功能的测试脚本骨架：
@@ -339,7 +339,7 @@ const ctx = await launchExtension({});
 try {
   const page = await openPage(ctx, { path: "options.html" });
   await seedIdb(page, { store: "routines", records: [
-    /* 按 src/shared/routines.ts 的 Routine 形状构造 */
+    /* 按 apps/extension/src/shared/routines.ts 的 Routine 形状构造 */
   ]});
   await page.reload({ waitUntil: "domcontentloaded" });
 
@@ -367,13 +367,13 @@ try {
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
-| 启动后找不到 `service-worker.js` target | Chrome 太新（145 移除 `--load-extension`）；换 Chrome for Testing 131，确认参数路径正确、`dist/chromium/manifest.json` 存在 |
+| 启动后找不到 `service-worker.js` target | Chrome 太新（145 移除 `--load-extension`）；换 Chrome for Testing 131，确认参数路径正确、`apps/extension/dist/chromium/manifest.json` 存在 |
 | `No usable sandbox!` | 加 `--no-sandbox`（仅限本机/容器测试） |
 | `browser.workers is not a function` | puppeteer-core 22 用 CDP `Target.getTargets` 或 `browser.waitForTarget(...).worker()` |
 | `Extensions.loadUnpacked` Method not available | 该 CDP 域在当前构建不可用；用 `--load-extension` 启动参数，不要依赖运行时加载 |
 | 点菜单文案没反应/菜单不关闭 | 点到了外层容器；用 `[role="menuitem"]` + 精确文案，取 `asElement()` 点击 |
 | 下载目录为空 | 没给该 target 发 `Browser.setDownloadBehavior`；或目录在另一个 user-data 下；多 target 各发一次 |
-| 改了 `src/` 但行为没变 | 跑的是 `dist/`；重新 `npm run build:chromium` |
+| 改了 `apps/extension/src/` 但行为没变 | 跑的是 `apps/extension/dist/`；重新 `pnpm build:chromium` |
 | IDB 注入报 `NotFoundError` store | store 名/库名错或扩展没初始化过 DB；先正常打开一次扩展页面让其建库，再注入 |
 | React 输入后状态没更新 | 直接设 DOM value 不触发 React；用 `page.type` 或触发原生 input 事件 |
 | 端口/快照一直 connecting | 直接开的 sidepanel 标签页后台 SW 可能被回收；确认 SW target 存在，重开页面；检查 `chrome://extensions` 里 SW 是否报错 |
@@ -386,15 +386,14 @@ try {
 
 ## 10. 与仓库现有自动化的关系
 
-- `./vitest.config.ts`：node 环境跑 `test/**/*.test.ts`，覆盖纯逻辑与部分组件/工具。
-  提交前至少 `npx vitest run`（全量，秒级）与 `npm run check`（biome+tsc）。
-- 本手册的真实浏览器脚本是**本地手动/可选 e2e**，目前不在 `npm test` 内（需要下载 Chrome 与有头环境）。
-  若以后要固化进 CI，建议放到 `./e2e/` 并加独立 npm script，使用 puppeteer 缓存的
+- `apps/extension/vitest.config.ts`：node 环境跑 `apps/extension/test/**/*.test.ts`，覆盖纯逻辑与部分组件/工具。
+  提交前至少 `pnpm test`（全量，秒级）与 `pnpm check`（biome+tsc）。
+- 本手册的真实浏览器脚本是**本地手动/可选 e2e**，目前不在 `pnpm test` 内（需要下载 Chrome 与有头环境）。
+  若以后要固化进 CI，建议放到 `apps/extension/e2e/` 并加独立 script，使用 puppeteer 缓存的
   Chrome for Testing 与 `--headless=new`，不要依赖系统 Chrome。
-- 提交注意：仓库有 pre-commit hook（根 `npm run check`）。若其 tsc 因**与你改动无关的既有环境问题**
-  （如 `packages/ai` 缺失联网生成的 `providers/data/*.json`、未链接的 `@smithy/types`）失败，
-  按仓库规则不要自行 `--no-verify`，除非用户明确授权；优先只保证 `.` 自身
-  `npx tsc --noEmit`、biome、相关测试与构建通过，并在交付说明中写清 hook 失败的归属。
+- 提交注意：若仓库配置 pre-commit hook，应在仓库根运行 `pnpm check`。若其 tsc 因**与你改动无关的既有环境问题**
+  失败，按仓库规则不要自行 `--no-verify`，除非用户明确授权；优先保证
+  `pnpm check`、相关测试与构建通过，并在交付说明中写清 hook 失败的归属。
 
 ---
 
@@ -423,9 +422,9 @@ user 文本、assistant（thinking + text + toolCall `c1`）、toolResult（同 
 ## 附录 B：扩展存储速查
 
 - IndexedDB `pi_browser_extension`：
-  - `conversations`：`ConversationRecord`（`src/shared/types.ts`，消息为 `unknown[]`，
+  - `conversations`：`ConversationRecord`（`apps/extension/src/shared/types.ts`，消息为 `unknown[]`，
     运行时是 pi-ai `User/Assistant/ToolResult/System` 消息）。
-  - 其余 store 以 `src/background/*-store.ts`、`src/background/routines/` 为准。
-- `chrome.storage.local`：设置键与默认值在 `src/shared/storage.ts`（如 `pi_browser_settings`、
+  - 其余 store 以 `apps/extension/src/background/*-store.ts`、`apps/extension/src/background/routines/` 为准。
+- `chrome.storage.local`：设置键与默认值在 `apps/extension/src/shared/storage.ts`（如 `pi_browser_settings`、
   选中模型 id 等）；敏感的模型 `apiKey` 也在本地配置中，测试用独立 profile，勿用真实密钥。
-- Port：name `pi-browser-sidepanel`（`PI_PORT`）；消息联合 `src/shared/protocol.ts`。
+- Port：name `pi-browser-sidepanel`（`PI_PORT`）；消息联合 `apps/extension/src/shared/protocol.ts`。

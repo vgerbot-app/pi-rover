@@ -183,7 +183,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  apps/extension:
     dependencies:
       '@earendil-works/pi-agent-core':
         specifier: 1.12.0

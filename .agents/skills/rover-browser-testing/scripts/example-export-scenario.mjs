@@ -5,7 +5,7 @@
 //   node ./.agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs
 //
 // Prerequisites:
-//   npm run build:chromium
+//   pnpm build:chromium
 //   npm i puppeteer-core@22   # in any temp dir, or set ROVER_PUPPETEER_CORE to its entry path
 //   a Chrome build with --load-extension support (CfT 131 default path, or set ROVER_CHROME)
 

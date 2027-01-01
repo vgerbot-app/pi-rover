@@ -12,43 +12,43 @@ needs — do not skip straight to automation when a 30-second manual load answer
 2. **Automated browser verification / E2E smoke** with the bundled Puppeteer harness (Section B).
 
 For pure logic (serializers, matching, normalization, stores as modules), use the fast node
-tests instead: `npx vitest run test/<file>.test.ts`. Browser E2E supplements
+tests instead: `pnpm --filter @pi-rover/extension exec vitest run test/<file>.test.ts`. Browser E2E supplements
 those; it does not replace them.
 
 ---
 
 ## A. Run the extension in a browser (manual)
 
-All paths below are relative to this repository root.
+Extension source and build output live under `apps/extension`; repository-root commands delegate to that workspace package.
 
 ### A1. Build the unpacked artifact
 
 ```bash
-npm run build:chromium     # one-shot -> dist/chromium (what Chrome loads)
+pnpm build:chromium        # one-shot -> apps/extension/dist/chromium (what Chrome loads)
 # or, during active development, rebuild on save:
-npm run dev                # vite build --mode chromium --watch
+pnpm dev                   # vite build --mode chromium --watch
 ```
 
-After editing code with `npm run dev`, the bundle rebuilds; you still must **reload the
+After editing code with `pnpm dev`, the bundle rebuilds; you still must **reload the
 extension** in `chrome://extensions` (the watcher does not hot-reload the MV3 service worker).
 
 ### A2. Load in Chromium / Chrome
 
 1. Open `chrome://extensions`.
 2. Enable **Developer mode** (top-right).
-3. **Load unpacked** → select `dist/chromium` (the directory containing `manifest.json`).
+3. **Load unpacked** → select `apps/extension/dist/chromium` (the directory containing `manifest.json`).
 4. Pin the Pi Rover toolbar icon for convenience.
 
 Open the surfaces:
 
 - **Side panel**: click the toolbar icon — the background sets
-  `sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` (`src/platform/panel.ts`),
+  `sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` (`apps/extension/src/platform/panel.ts`),
   so the icon opens the panel. The manifest also registers the suggested command
   `Ctrl+Shift+P` (`Command+Shift+P` on macOS).
 - **Options page**: right-click the toolbar icon → **Options**, or the gear icon in the
   sidepanel header, or `chrome://extensions` → Pi Rover → **Details** → **Extension options**.
   `options_ui.open_in_tab` opens it as a full tab.
-- **Content script** (`src/content/routine-monitor.ts`, matches `http(s)://*/*`): open or
+- **Content script** (`apps/extension/src/content/routine-monitor.ts`, matches `http(s)://*/*`): open or
   refresh any normal http(s) page after loading/reloading the extension.
 
 Reload rules after a rebuild:
@@ -75,11 +75,11 @@ Reload rules after a rebuild:
 ### A4. Firefox
 
 ```bash
-npm run build:firefox     # -> dist/firefox
+pnpm build:firefox        # -> apps/extension/dist/firefox
 ```
 
 Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → select
-`dist/firefox/manifest.json` (or any file in that dir). Open the sidebar via the
+`apps/extension/dist/firefox/manifest.json` (or any file in that dir). Open the sidebar via the
 Pi Rover sidebar action (manifest `sidebar_action`; Firefox 128+). Reload the temporary
 add-on after rebuilds.
 
@@ -107,8 +107,8 @@ Read it before writing a new category of scenario. The bundled, path-independent
 
 ### B1. Prerequisites (this machine)
 
-- Built artifact: `npm run build:chromium` (the harness defaults to
-  `<repo>/dist/chromium`, resolved relative to the script).
+- Built artifact: `pnpm build:chromium` (the harness defaults to
+  `<repo>/apps/extension/dist/chromium`, resolved relative to the script).
 - A Chrome build that supports `--load-extension` from the CLI. **System Google Chrome 145
   does not** (the extension silently fails to load and no `service-worker.js` target appears;
   CDP `Extensions.loadUnpacked` is unavailable). The harness default is the cached
@@ -148,7 +148,8 @@ a single portable file.
 1. **Prefer seeding state over driving a model**: open an extension page first (to get the
    `chrome-extension://` origin and let the DB initialize), then
    `seedIdb(page, { store, records })` or `setStorage(page, patch)`. Shapes come from
-   `src/shared/types.ts`, `src/shared/storage.ts`, and the relevant `src/background/*-store.ts`.
+   `apps/extension/src/shared/types.ts`, `apps/extension/src/shared/storage.ts`, and the relevant
+   `apps/extension/src/background/*-store.ts`.
 2. **Open the surface**: `openPage(ctx, { path: "options.html" })`,
    `{ path: "sidepanel.html", width: 420, height: 800 }`, or an `{ url: "https://…" }` web page
    for content scripts.
@@ -206,10 +207,9 @@ try {
 After implementing a change, run the cheapest checks that cover it:
 
 ```bash
-npx vitest run test/<affected>.test.ts   # or `npx vitest run` for the whole rover suite (seconds)
-npx biome check src test                  # formatting/lint
-npx tsc --noEmit                          # rover type check (src must be clean)
-npm run build:chromium                    # bundle must resolve/build
+pnpm --filter @pi-rover/extension exec vitest run test/<affected>.test.ts # or run the whole suite
+pnpm check                                                            # Biome + TypeScript
+pnpm build:chromium                                                   # bundle must resolve/build
 ```
 
 For UI/extension-runtime changes, finish with the manual loop (A) and/or the Puppeteer

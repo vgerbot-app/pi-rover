@@ -4,7 +4,7 @@
 // This file is a durable copy of the harness shipped with the rover-browser-testing skill.
 // Defaults resolve paths relative to this file so the skill works in any checkout:
 //   <repo>/.agents/skills/rover-browser-testing/scripts/e2e-harness.mjs
-//   -> extension dir <repo>/dist/chromium
+//   -> extension dir <repo>/apps/extension/dist/chromium
 // Override with env vars or launchExtension({ chromePath, puppeteerPath, extDir }).
 //
 // Verified environment: puppeteer-core 22 + Chrome for Testing 131 (system Chrome 145
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 // scripts -> rover-browser-testing -> skills -> .agents -> rover (four parents).
 const ROVER_DIR = resolve(SCRIPT_DIR, "../../../..");
-const DEFAULT_EXT_DIR = join(ROVER_DIR, "dist", "chromium");
+const DEFAULT_EXT_DIR = join(ROVER_DIR, "apps", "extension", "dist", "chromium");
 const DEFAULT_CFT_CHROME = join(
 	process.env.HOME ?? "",
 	".cache/puppeteer/chrome/linux-131.0.6778.204/chrome-linux64/chrome",
@@ -102,7 +102,7 @@ export async function launchExtension(options = {}) {
 		await browser.close();
 		await rm(userDataDir, { recursive: true, force: true }).catch(() => {});
 		throw new Error(
-			"extension service worker not found; build dist/chromium first and use a Chrome build that " +
+			"extension service worker not found; build apps/extension/dist/chromium first and use a Chrome build that " +
 				"supports --load-extension (system Chrome 145 dropped it; CfT 131 works)",
 		);
 	}
