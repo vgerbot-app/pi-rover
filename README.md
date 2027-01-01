@@ -89,4 +89,4 @@ test/                      Vitest tests and fixtures
 
 ## License
 
-MIT. Pi packages remain copyright their respective authors. The Firefox manifest ID currently uses a local development namespace and should be changed before official publication.
+Apache-2.0. See [LICENSE](LICENSE). The Pi packages remain under their own licenses. The Firefox manifest ID currently uses a local development namespace and should be changed before official publication.
