@@ -79,7 +79,7 @@ export function ModelsSection() {
 				</Button>
 			</CardHeader>
 
-			<CardContent className="grid gap-3">
+			<CardContent className="grid min-w-0 gap-3">
 				{loaded && profiles.length === 0 ? (
 					<div className="border-dashed border-input flex flex-col items-center gap-3 rounded-lg border px-6 py-10 text-center">
 						<p className="text-muted-foreground text-sm">{t("models.empty")}</p>
@@ -92,11 +92,11 @@ export function ModelsSection() {
 					profiles.map((profile) => (
 						<div
 							key={profile.id}
-							className="border-border bg-card hover:bg-accent/40 flex items-start justify-between gap-3 rounded-lg border p-4 transition-colors"
+							className="border-border bg-card hover:bg-accent/40 flex min-w-0 items-start justify-between gap-3 rounded-lg border p-4 transition-colors"
 						>
 							<div className="min-w-0 flex-1">
 								<div className="flex flex-wrap items-center gap-2">
-									<span className="truncate text-sm font-medium">{profile.label}</span>
+									<span className="min-w-0 break-words text-sm font-medium">{profile.label}</span>
 									<Badge variant="secondary" className="font-normal">
 										{profile.protocol}
 									</Badge>
@@ -105,8 +105,9 @@ export function ModelsSection() {
 										{profile.apiKey ? t("models.hasKey") : t("models.noKey")}
 									</Badge>
 								</div>
-								<p className="text-muted-foreground mt-1 truncate font-mono text-xs">
-									{profile.baseUrl} · {profile.model}
+								<p className="text-muted-foreground mt-1 font-mono text-xs leading-relaxed">
+									<span className="block min-w-0 break-all">{profile.baseUrl}</span>
+									<span className="mt-0.5 block min-w-0 break-all">{profile.model}</span>
 								</p>
 							</div>
 							<div className="flex shrink-0 items-center gap-1">
