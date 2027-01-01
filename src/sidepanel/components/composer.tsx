@@ -272,22 +272,23 @@ export function Composer({
 	};
 
 	const executeSlash = async (item: SlashViewItem, rawArgs: string) => {
-		setMenuDismissed(false);
 		if (item.kind === "command") {
 			const command = resolveBuiltinCommand(item.slash);
+			setHint(null);
 			let result: ComposerSendResult | null = null;
 			if (command?.name === "new") await onCreateConversation();
 			else if (command?.name === "retry") result = await onRetry();
 			else if (command?.name === "settings") await browser.runtime.openOptionsPage();
 			else if (command?.name === "stop") onStop();
 
-			if (result && !result.ok) {
-				setHint(result.errorCode === "conversation_busy" ? t("chat.busy") : result.error || t("chat.error"));
-				return;
-			}
+			// Consume the typed token regardless of the command outcome: a handled failure
+			// is shown via the hint, and leaving `/retry` in the box keeps the menu open on Enter.
 			setText("");
 			setCaret(0);
 			setMentionedTabs([]);
+			if (result && !result.ok) {
+				setHint(result.errorCode === "conversation_busy" ? t("chat.busy") : result.error || t("chat.error"));
+			}
 			return;
 		}
 
@@ -449,8 +450,16 @@ export function Composer({
 	return (
 		<div className="shrink-0 border-t bg-background px-2 pb-2 pt-1.5">
 			{hint ? (
-				<div role="alert" className="px-1 pb-1 text-xs text-destructive">
-					{hint}
+				<div role="alert" className="flex items-start justify-between gap-2 px-1 pb-1 text-xs text-destructive">
+					<span className="min-w-0">{hint}</span>
+					<button
+						type="button"
+						aria-label={t("common.close")}
+						className="shrink-0 rounded-sm opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50"
+						onClick={() => setHint(null)}
+					>
+						<X className="size-3.5" />
+					</button>
 				</div>
 			) : null}
 			<div className="relative">
