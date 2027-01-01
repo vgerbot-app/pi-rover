@@ -1,6 +1,6 @@
 # Pi Rover 浏览器扩展 — 真实浏览器功能验证手册（通用）
 
-如何在**真实 Chrome + 真实加载的 MV3 扩展**下验证 `apps/rover`（Pi Rover）的**任意功能**：
+如何在**真实 Chrome + 真实加载的 MV3 扩展**下验证 Pi Rover 的**任意功能**：
 页面 UI 交互、IndexedDB 读写、`chrome.*` API、port/SW 通信、文件下载、manifest/构建产物。
 
 本手册不绑定某个具体功能。核心是一套可复用的测试 harness（见第 8 节与技能内的
@@ -10,7 +10,7 @@
 与自包含脚本 [`../scripts/self-contained-smoke.mjs`](../scripts/self-contained-smoke.mjs)）。
 
 > 路径说明：本手册最初写在 `/tmp`，文中部分命令以 `/tmp/rover-*.mjs` 举例；技能内的权威副本在
-> `../scripts/`，且 harness 默认按自身位置推导 `<repo>/apps/rover/dist/chromium`，不再依赖 `/tmp`。
+> `../scripts/`，且 harness 默认按自身位置推导 `<repo>/dist/chromium`，不再依赖 `/tmp`。
 
 ---
 
@@ -23,7 +23,7 @@
 - 构建产物（`dist/chromium`）的端到端冒烟，作为 node 环境 vitest 的补充。
 
 **不适合（继续用 vitest 单测）：**
-- 纯函数/序列化/匹配/归一化逻辑——`apps/rover/test/*.test.ts` 更快更确定；
+- 纯函数/序列化/匹配/归一化逻辑——`test/*.test.ts` 更快更确定；
 - 网络协议细节、MCP/HTTP client——用 mock server；
 - 跨浏览器矩阵与 CI 长跑——本手册是本地有头冒烟方案。
 
@@ -75,7 +75,6 @@ Puppeteer (Node)
 - 受限/容器环境加 `--no-sandbox`（否则 `No usable sandbox!` FATAL）。
 - 被测产物：
   ```bash
-  cd /home/jianxin_yang/Workspaces/Github/pi-browser-extension/apps/rover
   npm run build:chromium        # 产出 dist/chromium（改代码后必须重新 build）
   ```
 - 扩展关键标识（来自 `src/background/conversation-store.ts`、`manifest/`）：
@@ -326,7 +325,7 @@ import {
 ```
 
 已跑通的参考场景：[`../scripts/example-export-scenario.mjs`](../scripts/example-export-scenario.mjs)
-（从仓库根运行 `node apps/rover/.agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs`，
+（从仓库根运行 `node ./.agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs`，
 7/7 通过；需先 `npm run build:chromium` 并提供 `puppeteer-core`），它演示了 seedIdb → options 点击 →
 下载断言 → sidepanel 菜单 → MD/JSON 断言的完整骨架。复制它改成你的功能即可。
 
@@ -387,14 +386,14 @@ try {
 
 ## 10. 与仓库现有自动化的关系
 
-- `apps/rover/vitest.config.ts`：node 环境跑 `test/**/*.test.ts`，覆盖纯逻辑与部分组件/工具。
-  提交前至少 `cd apps/rover && npx vitest run`（全量，秒级）与 `npm run check`（biome+tsc）。
+- `./vitest.config.ts`：node 环境跑 `test/**/*.test.ts`，覆盖纯逻辑与部分组件/工具。
+  提交前至少 `npx vitest run`（全量，秒级）与 `npm run check`（biome+tsc）。
 - 本手册的真实浏览器脚本是**本地手动/可选 e2e**，目前不在 `npm test` 内（需要下载 Chrome 与有头环境）。
-  若以后要固化进 CI，建议放到 `apps/rover/e2e/` 并加独立 npm script，使用 puppeteer 缓存的
+  若以后要固化进 CI，建议放到 `./e2e/` 并加独立 npm script，使用 puppeteer 缓存的
   Chrome for Testing 与 `--headless=new`，不要依赖系统 Chrome。
 - 提交注意：仓库有 pre-commit hook（根 `npm run check`）。若其 tsc 因**与你改动无关的既有环境问题**
   （如 `packages/ai` 缺失联网生成的 `providers/data/*.json`、未链接的 `@smithy/types`）失败，
-  按仓库规则不要自行 `--no-verify`，除非用户明确授权；优先只保证 `apps/rover` 自身
+  按仓库规则不要自行 `--no-verify`，除非用户明确授权；优先只保证 `.` 自身
   `npx tsc --noEmit`、biome、相关测试与构建通过，并在交付说明中写清 hook 失败的归属。
 
 ---

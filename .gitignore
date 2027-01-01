@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+
+# Editor and agent-local files
+.vscode/
+.idea/
+.zed/
+.claude/
+*.swp
+*.swo
+*~

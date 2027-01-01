@@ -7,7 +7,7 @@
 //   /tmp/rover-e2e-export-scenario.mjs
 //
 // Requirements:
-//   - apps/rover/dist/chromium built:  cd apps/rover && npm run build:chromium
+//   - dist/chromium built:  npm run build:chromium
 //   - a Chrome build with --load-extension support (system Chrome 145 dropped it):
 //       ~/.cache/puppeteer/chrome/linux-131.0.6778.204/chrome-linux64/chrome
 //   - puppeteer-core (borrowed absolute path below, or `npm i puppeteer-core` in a temp dir)
@@ -24,7 +24,7 @@ const ROVER_DIR = resolve(SCRIPT_DIR, "../../../..");
 const CHROME =
 	process.env.ROVER_CHROME ??
 	join(homedir(), ".cache/puppeteer/chrome/linux-131.0.6778.204/chrome-linux64/chrome");
-// `puppeteer-core` is not an apps/rover dependency: install it in a scratch dir and set
+// `puppeteer-core` is not a dependency of this extension: install it in a scratch dir and set
 // ROVER_PUPPETEER_CORE to its ESM entry absolute path (or run with NODE_PATH).
 const PUPPETEER_CORE = process.env.ROVER_PUPPETEER_CORE ?? "puppeteer-core";
 const EXT_DIR = process.env.ROVER_EXT_DIR ?? join(ROVER_DIR, "dist", "chromium");

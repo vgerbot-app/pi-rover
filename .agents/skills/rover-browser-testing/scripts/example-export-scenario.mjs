@@ -2,10 +2,10 @@
 // Verifies the conversation export feature end to end in a real Chrome.
 // This is a copy of the validated scenario; adapt it as a starting point for new features.
 //
-//   node apps/rover/.agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs
+//   node ./.agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs
 //
 // Prerequisites:
-//   cd apps/rover && npm run build:chromium
+//   npm run build:chromium
 //   npm i puppeteer-core@22   # in any temp dir, or set ROVER_PUPPETEER_CORE to its entry path
 //   a Chrome build with --load-extension support (CfT 131 default path, or set ROVER_CHROME)
 

@@ -4,11 +4,9 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { buildManifest } from "./scripts/build-manifest.mjs";
+import packageJson from "./package.json" with { type: "json" };
 
 const appRoot = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(appRoot, "..", "..");
-
-const piAiAlias = /^@earendil-works\/pi-ai\/(.*)$/;
 
 /** Emits the merged MV3 manifest into the bundle root instead of copying templates. */
 function crossBrowserManifest(mode: "chromium" | "firefox"): Plugin {
@@ -29,32 +27,12 @@ export default defineConfig(({ mode: rawMode }) => {
 	const mode = rawMode === "firefox" ? "firefox" : "chromium";
 	return {
 		base: "./",
+		define: {
+			__PI_ROVER_VERSION__: JSON.stringify(packageJson.version),
+		},
 		plugins: [react(), tailwindcss(), crossBrowserManifest(mode)],
 		resolve: {
-			conditions: ["source"],
-			alias: [
-				{ find: "@", replacement: resolve(appRoot, "src") },
-				{
-					find: "@earendil-works/pi-agent-core",
-					replacement: resolve(repoRoot, "packages/agent/src/index.ts"),
-				},
-				{
-					find: "@earendil-works/pi-schema/formats",
-					replacement: resolve(repoRoot, "packages/schema/src/formats/index.ts"),
-				},
-				{
-					find: "@earendil-works/pi-schema",
-					replacement: resolve(repoRoot, "packages/schema/src/index.ts"),
-				},
-				{
-					find: piAiAlias,
-					replacement: resolve(repoRoot, "packages/ai/src/$1.ts"),
-				},
-				{
-					find: "@earendil-works/pi-ai",
-					replacement: resolve(repoRoot, "packages/ai/src/index.ts"),
-				},
-			],
+			alias: [{ find: "@", replacement: resolve(appRoot, "src") }],
 		},
 		build: {
 			outDir: resolve(appRoot, "dist", mode),
@@ -83,30 +61,7 @@ export default defineConfig(({ mode: rawMode }) => {
 			globals: true,
 			include: ["test/**/*.test.ts"],
 			resolve: {
-				conditions: ["source"],
-				alias: [
-					{ find: "@", replacement: resolve(appRoot, "src") },
-					{
-						find: "@earendil-works/pi-agent-core",
-						replacement: resolve(repoRoot, "packages/agent/src/index.ts"),
-					},
-					{
-						find: "@earendil-works/pi-schema/formats",
-						replacement: resolve(repoRoot, "packages/schema/src/formats/index.ts"),
-					},
-					{
-						find: "@earendil-works/pi-schema",
-						replacement: resolve(repoRoot, "packages/schema/src/index.ts"),
-					},
-					{
-						find: piAiAlias,
-						replacement: resolve(repoRoot, "packages/ai/src/$1.ts"),
-					},
-					{
-						find: "@earendil-works/pi-ai",
-						replacement: resolve(repoRoot, "packages/ai/src/index.ts"),
-					},
-				],
+				alias: [{ find: "@", replacement: resolve(appRoot, "src") }],
 			},
 		},
 	};

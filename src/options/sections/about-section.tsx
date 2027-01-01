@@ -4,7 +4,9 @@ import { Separator } from "@/components/ui/separator";
 import { useI18n } from "@/i18n";
 import { browserFamily, supportsCdp, supportsSidebar } from "@/platform/capabilities";
 
-const APP_VERSION = "1.12.0";
+declare const __PI_ROVER_VERSION__: string;
+
+const APP_VERSION = __PI_ROVER_VERSION__;
 
 export function AboutSection() {
 	const { t } = useI18n();

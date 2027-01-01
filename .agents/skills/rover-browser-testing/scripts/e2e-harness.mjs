@@ -3,8 +3,8 @@
 //
 // This file is a durable copy of the harness shipped with the rover-browser-testing skill.
 // Defaults resolve paths relative to this file so the skill works in any checkout:
-//   <repo>/apps/rover/.agents/skills/rover-browser-testing/scripts/e2e-harness.mjs
-//   -> extension dir <repo>/apps/rover/dist/chromium
+//   <repo>/.agents/skills/rover-browser-testing/scripts/e2e-harness.mjs
+//   -> extension dir <repo>/dist/chromium
 // Override with env vars or launchExtension({ chromePath, puppeteerPath, extDir }).
 //
 // Verified environment: puppeteer-core 22 + Chrome for Testing 131 (system Chrome 145

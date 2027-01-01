@@ -1,30 +1,29 @@
 ---
 name: rover-browser-testing
-description: Run, debug, and functionally test the Pi Rover browser extension (apps/rover) in a real Chromium/Firefox. Use when asked to load/run the plugin in a browser, verify sidepanel/options/content-script behavior manually, reproduce an extension-only bug, test IndexedDB or downloads end to end, or write/run browser E2E smoke tests with Puppeteer. Covers loading dist/chromium unpacked, the watch rebuild/reload loop, extension DevTools/service-worker logs, and the bundled scenario-agnostic Puppeteer harness.
+description: Run, debug, and functionally test the Pi Rover browser extension in a real Chromium/Firefox. Use when asked to load/run the plugin in a browser, verify sidepanel/options/content-script behavior manually, reproduce an extension-only bug, test IndexedDB or downloads end to end, or write/run browser E2E smoke tests with Puppeteer. Covers loading dist/chromium unpacked, the watch rebuild/reload loop, extension DevTools/service-worker logs, and the bundled scenario-agnostic Puppeteer harness.
 ---
 
 # Rover browser run & functional testing
 
-This skill is for **`apps/rover`**, the MV3 extension ("Pi Rover"). It covers two distinct
+This skill is for this standalone MV3 extension ("Pi Rover"). It covers two distinct
 needs — do not skip straight to automation when a 30-second manual load answers the question.
 
 1. **Run/try/debug the extension manually** in a real browser (Section A).
 2. **Automated browser verification / E2E smoke** with the bundled Puppeteer harness (Section B).
 
 For pure logic (serializers, matching, normalization, stores as modules), use the fast node
-tests instead: `cd apps/rover && npx vitest run test/<file>.test.ts`. Browser E2E supplements
+tests instead: `npx vitest run test/<file>.test.ts`. Browser E2E supplements
 those; it does not replace them.
 
 ---
 
 ## A. Run the extension in a browser (manual)
 
-All paths below are relative to the repo root; the extension package is `apps/rover`.
+All paths below are relative to this repository root.
 
 ### A1. Build the unpacked artifact
 
 ```bash
-cd apps/rover
 npm run build:chromium     # one-shot -> dist/chromium (what Chrome loads)
 # or, during active development, rebuild on save:
 npm run dev                # vite build --mode chromium --watch
@@ -37,7 +36,7 @@ extension** in `chrome://extensions` (the watcher does not hot-reload the MV3 se
 
 1. Open `chrome://extensions`.
 2. Enable **Developer mode** (top-right).
-3. **Load unpacked** → select `apps/rover/dist/chromium` (the directory containing `manifest.json`).
+3. **Load unpacked** → select `dist/chromium` (the directory containing `manifest.json`).
 4. Pin the Pi Rover toolbar icon for convenience.
 
 Open the surfaces:
@@ -76,11 +75,11 @@ Reload rules after a rebuild:
 ### A4. Firefox
 
 ```bash
-cd apps/rover && npm run build:firefox     # -> dist/firefox
+npm run build:firefox     # -> dist/firefox
 ```
 
 Open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → select
-`apps/rover/dist/firefox/manifest.json` (or any file in that dir). Open the sidebar via the
+`dist/firefox/manifest.json` (or any file in that dir). Open the sidebar via the
 Pi Rover sidebar action (manifest `sidebar_action`; Firefox 128+). Reload the temporary
 add-on after rebuilds.
 
@@ -108,8 +107,8 @@ Read it before writing a new category of scenario. The bundled, path-independent
 
 ### B1. Prerequisites (this machine)
 
-- Built artifact: `cd apps/rover && npm run build:chromium` (the harness defaults to
-  `<repo>/apps/rover/dist/chromium`, resolved relative to the script).
+- Built artifact: `npm run build:chromium` (the harness defaults to
+  `<repo>/dist/chromium`, resolved relative to the script).
 - A Chrome build that supports `--load-extension` from the CLI. **System Google Chrome 145
   does not** (the extension silently fails to load and no `service-worker.js` target appears;
   CDP `Extensions.loadUnpacked` is unavailable). The harness default is the cached
@@ -117,7 +116,7 @@ Read it before writing a new category of scenario. The bundled, path-independent
   `~/.cache/puppeteer/chrome/linux-131.0.6778.204/chrome-linux64/chrome`.
   Override with `ROVER_CHROME=/path/to/chrome`. Install a matching build with
   `npx -y @puppeteer/browsers install chrome@131 --path ~/.cache/puppeteer`.
-- `puppeteer-core` is **not** a dependency of `apps/rover`. Either reuse an existing install
+- `puppeteer-core` is **not** a dependency of this repository. Either reuse an existing install
   (this machine has one under another workspace) and point the harness at it:
   ```bash
   export ROVER_PUPPETEER_CORE=/abs/path/to/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js
@@ -132,7 +131,7 @@ Read it before writing a new category of scenario. The bundled, path-independent
 
 ```bash
 # from repo root, after build:
-node apps/rover/.agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs
+node .agents/skills/rover-browser-testing/scripts/example-export-scenario.mjs
 ```
 
 Expected: `7/7 checks passed`, exit 0. It launches real Chrome, loads the extension, seeds a
@@ -204,20 +203,14 @@ try {
 
 ## C. Pre-submit verification for extension changes
 
-After implementing a change (per repo `AGENTS.md`), run the cheapest checks that cover it:
+After implementing a change, run the cheapest checks that cover it:
 
 ```bash
-cd apps/rover
 npx vitest run test/<affected>.test.ts   # or `npx vitest run` for the whole rover suite (seconds)
 npx biome check src test                  # formatting/lint
 npx tsc --noEmit                          # rover type check (src must be clean)
 npm run build:chromium                    # bundle must resolve/build
 ```
-
-If the root pre-commit `npm run check` fails inside `packages/ai` on missing generated
-`providers/data/*.json` or unlinked `@smithy/types` (environment/network, unrelated to
-`apps/rover`), report that attribution; do not "fix" it by editing unrelated packages, and do
-not bypass the hook unless the user explicitly authorizes `--no-verify`.
 
 For UI/extension-runtime changes, finish with the manual loop (A) and/or the Puppeteer
 scenario (B); a green node test suite alone does not prove the MV3 bundle loads.

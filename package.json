@@ -1,8 +1,13 @@
 {
-  "name": "@earendil-works/pi-rover",
+  "name": "pi-rover",
   "version": "1.12.0",
   "private": true,
   "type": "module",
+  "description": "Browser automation side panel powered by Pi.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
     "dev": "vite build --mode chromium --watch",
     "build:chromium": "vite build --mode chromium",
@@ -37,13 +42,18 @@
     "webextension-polyfill": "0.12.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.3.5",
     "@tailwindcss/vite": "4.3.5",
     "@types/chrome": "0.3.10",
+    "@types/jsdom": "30.0.0",
+    "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@types/webextension-polyfill": "0.12.6",
     "@vitejs/plugin-react": "6.4.0",
+    "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
+    "typescript": "7.1.1-rc",
     "vite": "8.3.7",
     "vitest": "4.1.12",
     "web-ext": "10.10.0"
