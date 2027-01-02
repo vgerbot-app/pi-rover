@@ -12,6 +12,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/i18n";
+import { BaseUrlCombobox } from "@/options/components/base-url-combobox";
+import { type BaseUrlPreset, resolveProtocolForPreset } from "@/options/components/base-url-presets";
 import { Field } from "@/options/components/field";
 import { HeadersEditor } from "@/options/components/headers-editor";
 import { type TestStatus, TestStatusBanner } from "@/options/components/test-status";
@@ -78,6 +80,15 @@ export function ModelFormDialog({ open, onOpenChange, editing, onSave }: ModelFo
 	const update = <K extends keyof ModelFormState>(key: K, value: ModelFormState[K]) => {
 		setForm((prev) => ({ ...prev, [key]: value }));
 		setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+	};
+
+	const handleBaseUrlPresetSelect = (preset: BaseUrlPreset) => {
+		setForm((prev) => ({
+			...prev,
+			baseUrl: preset.url,
+			protocol: resolveProtocolForPreset(preset, prev.protocol),
+		}));
+		setErrors((prev) => (prev.baseUrl ? { ...prev, baseUrl: undefined } : prev));
 	};
 
 	/** Validates every field and builds a complete profile (id/timestamps included). */
@@ -226,14 +237,12 @@ export function ModelFormDialog({ open, onOpenChange, editing, onSave }: ModelFo
 					</div>
 
 					<Field label={t("models.field.baseUrl")} htmlFor="model-base-url" required error={errors.baseUrl}>
-						<Input
+						<BaseUrlCombobox
 							id="model-base-url"
 							value={form.baseUrl}
-							onChange={(e) => update("baseUrl", e.target.value)}
-							placeholder="https://api.example.com/v1"
-							inputMode="url"
-							autoComplete="off"
-							spellCheck={false}
+							onValueChange={(value) => update("baseUrl", value)}
+							onPresetSelect={handleBaseUrlPresetSelect}
+							invalid={Boolean(errors.baseUrl)}
 						/>
 					</Field>
 
